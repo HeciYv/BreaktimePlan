@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f1e8">
+  <title>摸鱼计划 · 今天也要轻松一点</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="game-config.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="island-world.js" defer></script>
+  <script src="todo.js" defer></script>
+  <script src="holiday-data.js" defer></script>
+  <script src="holidays.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="摸鱼计划首页" data-tab="home">
+        <span class="brand-mark" aria-hidden="true">☁</span>
+        <span><strong>摸鱼计划</strong><small>给认真生活留一点喘息</small></span>
+      </a>
+      <nav class="tabs" aria-label="页面导航">
+        <button class="tab is-active" type="button" data-tab="home" aria-current="page"><span>⌂</span> 首页</button>
+        <button class="tab" type="button" data-tab="game"><span>✳</span> 挂机小岛</button>
+        <button class="tab" type="button" data-tab="todo"><span>✓</span> 待办事项</button>
+        <button class="tab" type="button" data-tab="settings"><span>⚙</span> 设置</button>
+      </nav>
+      <div class="top-tools">
+        <div class="top-date"><span class="live-dot"></span><span id="today-label">本地运行中</span></div>
+        <button class="data-connect-button" id="connect-data" type="button" title="连接 D:\Html 中的 moyu-data.json"><span aria-hidden="true">▣</span><span id="data-status">连接数据文件</span></button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page is-visible" id="page-home" aria-labelledby="home-title">
+        <div class="welcome-row">
+          <div>
+            <p class="eyebrow">YOUR LITTLE WORKDAY COMPANION</p>
+            <h1 id="home-title">今天的自由，正在靠近 <span class="wave" aria-hidden="true">☀</span></h1>
+          </div>
+          <div class="today-chip"><span class="chip-icon">◷</span><span id="weekday-label">正在读取日期</span></div>
+        </div>
+
+        <div class="dashboard">
+          <article class="card countdown-card">
+            <div class="card-heading">
+              <div>
+                <p class="eyebrow">THE COUNTDOWN</p>
+                <h2>距离下班还有</h2>
+              </div>
+              <span class="status-pill" id="work-status"><span class="status-dot"></span>正在加载</span>
+            </div>
+            <div class="clock-face" role="timer" aria-live="off" aria-label="距离下班倒计时">
+              <div class="time-group"><span class="flip-number" data-clock="hours">00</span><span class="time-label">小时</span></div>
+              <span class="clock-colon" aria-hidden="true">:</span>
+              <div class="time-group"><span class="flip-number" data-clock="minutes">00</span><span class="time-label">分钟</span></div>
+              <span class="clock-colon" aria-hidden="true">:</span>
+              <div class="time-group"><span class="flip-number" data-clock="seconds">00</span><span class="time-label">秒</span></div>
+            </div>
+            <div class="clock-foot">
+              <span class="clock-caption"><span class="tiny-sparkle">✦</span> 每一秒，都离放松近一点</span>
+              <span id="end-time-label">下班时间 --:--</span>
+            </div>
+            <div class="progress-track" aria-hidden="true"><span id="work-progress"></span></div>
+            <div class="progress-copy"><span>今日工作进度</span><strong id="progress-label">0%</strong></div>
+            <section class="island-preview" aria-labelledby="island-preview-title">
+              <div class="island-preview-heading">
+                <div><div class="island-title-line"><span class="island-leaf" aria-hidden="true">✳</span><h3 id="island-preview-title">挂机小岛</h3><span class="reserved-tag">游戏进度</span></div><p>点击顶部页签进入小岛</p></div>
+                <span class="island-state"><span class="status-dot"></span><span id="island-home-status">未连接</span></span>
+              </div>
+              <div class="island-metrics">
+                <div class="island-metric"><span class="metric-symbol coin-symbol" aria-hidden="true">◉</span><div><small>金币</small><strong><span id="island-coins">0</span> <em>枚</em></strong></div></div>
+                <div class="island-metric"><span class="metric-symbol level-symbol" aria-hidden="true">✦</span><div><small>等级</small><strong id="island-level">Lv. 1</strong></div></div>
+                <div class="island-metric idle-metric"><span class="metric-symbol time-symbol" aria-hidden="true">◷</span><div><small>已挂机时间</small><strong id="island-time">00:00:00</strong></div></div>
+              </div>
+            </section>
+          </article>
+
+          <article class="card earnings-card">
+            <div class="card-heading compact-heading">
+              <div>
+                <p class="eyebrow">TINY WINS, EVERY SECOND</p>
+                <h2>时间正在变成工资</h2>
+              </div>
+              <span class="coin-icon" aria-hidden="true">¥</span>
+            </div>
+            <div class="earn-rate"><span id="per-second-value">¥0.00000</span><small>每秒</small></div>
+            <p class="earn-note">滴答一下，也有一点小收获 <span aria-hidden="true">✦</span></p>
+            <div class="earned-today">
+              <div><span class="muted-label">今天已赚（估算）</span><strong id="earned-value">¥0.00</strong></div>
+              <span class="earn-sun" aria-hidden="true">☼</span>
+            </div>
+          </article>
+
+          <article class="card stats-card">
+            <div class="stats-title"><span class="mini-icon">✿</span><h2>工资小账本</h2><button class="text-link" type="button" data-tab="settings">调整设置 <span aria-hidden="true">↗</span></button><button class="visibility-toggle" id="toggle-financials" type="button" aria-label="显示工资金额" aria-pressed="false" title="显示或隐藏工资金额"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.8"/><path class="eye-slash" d="m4 20 16-16"/></svg></button></div>
+            <div class="stats-grid">
+              <div class="stat-item"><span>本月工作日</span><strong><b id="workdays-value">--</b><small>天</small></strong></div>
+              <div class="stat-item"><span>估算日薪</span><strong id="daily-value">¥0.00</strong></div>
+              <div class="stat-item"><span>估算时薪</span><strong id="hourly-value">¥0.00</strong></div>
+              <div class="stat-item"><span>月薪设置</span><strong id="monthly-value">¥0.00</strong></div>
+            </div>
+            <p class="calculation-note">按本月周一至周五计算；法定节假日可在后续版本加入。</p>
+          </article>
+        </div>
+        <section class="card payday-card" aria-labelledby="payday-title">
+          <div class="payday-heading">
+            <div><p class="eyebrow">PAYDAY COUNTDOWN</p><h2 id="payday-title">发薪日倒计时</h2></div>
+            <button class="text-link" type="button" data-tab="settings">设置发薪日 <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="payday-metrics">
+            <div class="payday-time"><span>距离发薪日</span><strong id="payday-countdown">-- 天 --:--:--</strong><small id="payday-date"></small></div>
+            <div><span>本月已赚（估算）</span><strong id="paycycle-earned">¥0.00</strong></div>
+            <div><span>本月预计收入（估算）</span><strong id="month-projected">¥0.00</strong></div>
+            <div><span>截至下次发薪日预计累计</span><strong id="payday-projected">¥0.00</strong></div>
+          </div>
+          <p class="payday-note">工资从每月 1 日算到月底。发薪日预计累计按下次发薪日所在月份从 1 日计算，包含发薪日当天。按周一至周五及有效工时估算，月底不足设定日期时取最后一天。</p>
+        </section>
+        <section class="card holiday-panel" aria-labelledby="holiday-title">
+          <div class="holiday-heading">
+            <div><p class="eyebrow">HOLIDAY COUNTDOWN</p><h2 id="holiday-title">节假日倒计时</h2><p>按中国大陆公布的放假安排计算</p></div>
+            <span class="holiday-icon" aria-hidden="true">☀</span>
+          </div>
+          <div class="holiday-layout">
+            <div class="holiday-next" id="holiday-next" aria-live="polite">
+              <span id="holiday-next-label">最近的假期</span>
+              <strong id="holiday-next-name">正在读取</strong>
+              <div class="holiday-count"><b id="holiday-days">--</b><span id="holiday-days-unit">天后开始</span></div>
+              <small id="holiday-next-range"></small>
+            </div>
+            <div class="holiday-list-panel">
+              <h3>未来一年节假日</h3>
+              <ul id="holiday-list" class="holiday-list"></ul>
+              <p id="holiday-list-empty" class="holiday-empty" hidden>暂无已收录的假期安排。</p>
+            </div>
+          </div>
+          <p class="holiday-note" id="holiday-note"></p>
+        </section>
+        <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>你的数据只保存在这台设备里</span></footer>
+      </section>
+
+      <section class="page" id="page-game" aria-labelledby="game-title" hidden>
+        <div class="game-header">
+          <div><p class="eyebrow">ISLAND GAME</p><div class="game-title-line"><h1 id="game-title">挂机小岛 <span id="game-round-label">第 1 轮</span></h1><div class="game-help"><button class="game-help-button" id="game-help-button" type="button" aria-label="查看玩法说明" aria-describedby="game-help-tip" aria-expanded="false">?</button><div class="game-help-tip" id="game-help-tip" role="tooltip"></div></div></div><p>采集金币，升级小岛，收集不同品质的勋章。</p></div>
+          <div class="game-storage-actions">
+            <button class="game-connect" id="game-connect" type="button">连接项目数据文件</button>
+            <button class="game-connect" id="game-manual" type="button">使用手动存档</button>
+            <button class="game-connect" id="game-export" type="button" hidden>导出游戏存档</button>
+          </div>
+        </div>
+        <div class="game-layout">
+          <article class="game-landscape card" id="game-landscape" data-stage="1">
+            <div class="landscape-art" aria-hidden="true">
+              <svg viewBox="0 0 760 360" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a8d7d0"/><stop offset="1" stop-color="#f5e6ba"/></linearGradient>
+                  <linearGradient id="sea" x2=".2" y2="1"><stop stop-color="#79bcb4"/><stop offset="1" stop-color="#377e80"/></linearGradient>
+                  <linearGradient id="grass" x2=".2" y2="1"><stop stop-color="#a7c77e"/><stop offset="1" stop-color="#648f63"/></linearGradient>
+                  <g id="palm">
+                    <path d="M0 0 Q9-34 1-70" fill="none" stroke="#92694d" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M2-69 Q-22-89-41-68 Q-20-73 1-66 M2-69 Q19-96 40-78 Q19-77 3-65 M1-68 Q-13-102-30-98 Q-13-84 1-66 M2-69 Q24-79 36-58 Q18-69 2-65" fill="#4d8960" stroke="#4d8960" stroke-width="3" stroke-linejoin="round"/>
+                    <circle cx="1" cy="-65" r="4" fill="#c39758"/>
+                  </g>
+                </defs>
+                <path fill="url(#sky)" d="M0 0h760v205H0z"/>
+                <g id="island-stars" fill="#eef4ff" opacity="0">
+                  <circle cx="45" cy="27" r="1.7"/><circle cx="91" cy="91" r="1.4"/><circle cx="132" cy="39" r="2"/>
+                  <circle cx="175" cy="73" r="1.2"/><circle cx="216" cy="22" r="1.5"/><circle cx="257" cy="99" r="1.6"/>
+                  <circle cx="302" cy="61" r="1.3"/><circle cx="351" cy="16" r="1.8"/><circle cx="392" cy="81" r="1.5"/>
+                  <circle cx="433" cy="36" r="1.4"/><circle cx="475" cy="102" r="1.8"/><circle cx="520" cy="24" r="1.6"/>
+                  <circle cx="561" cy="83" r="1.2"/><circle cx="604" cy="38" r="1.8"/><circle cx="653" cy="96" r="1.4"/>
+                  <circle cx="703" cy="24" r="1.9"/><circle cx="734" cy="68" r="1.3"/>
+                  <path d="M190 40v10m-5-5h10M450 66v8m-4-4h8M680 46v10m-5-5h10" fill="none" stroke="#eef4ff" stroke-width="1.5"/>
+                </g>
+                <g id="island-sun" opacity="0">
+                  <circle r="39" fill="#f9e7a7" opacity=".22"/>
+                  <circle r="30" fill="#f9e7a7" id="island-sun-disc"/>
+                </g>
+                <g id="island-moon" opacity="0">
+                  <circle r="27" fill="#dce8ff" opacity=".14"/>
+                  <path d="M5-21a22 22 0 1 0 14 35A19 19 0 0 1 5-21z" fill="#e6edff"/>
+                </g>
+                <g id="island-clouds" fill="#f7f7df" opacity=".78">
+                  <path d="M55 65q8-13 22-10 10-23 29-7 18-4 25 17z"/>
+                  <path d="M323 39q8-11 19-8 9-17 24-5 15-2 22 13z"/>
+                </g>
+                <path fill="url(#sea)" d="M0 151h760v209H0z"/>
+                <path d="M0 162q45-7 90 0t90 0 90 0 90 0 90 0 90 0 90 0 90 0" fill="none" stroke="#c5e5d3" stroke-width="3" opacity=".7"/>
+                <g class="sea-glints" fill="none" stroke="#d1eddb" stroke-width="3" stroke-linecap="round" opacity=".55">
+                  <path d="M24 205h55m-35 10h29m567-25h62m-43 10h36M12 290h70m-22 12h48m540-14h76m-49 13h43M117 335h68m300 5h80"/>
+                </g>
+                <ellipse cx="376" cy="270" rx="244" ry="52" fill="#589a8d" opacity=".65"/>
+                <path d="M137 264q18-25 60-38 44-57 112-56 58-41 119 3 72 4 115 48 43 13 72 42-29 32-94 42-93 22-190 11-136 1-194-52z" fill="#e8ce91"/>
+                <path d="M165 253q25-22 62-30 48-62 111-55 48-26 91 5 68 3 112 48 27 8 48 29-40 28-94 35-104 22-193 8-84-1-137-40z" fill="url(#grass)"/>
+                <path d="M251 230q36-35 73-35l29 13q-30 14-56 36z" fill="#b5cd85" opacity=".8"/>
+                <use href="#palm" transform="translate(229 237) scale(1.12)"/>
+                <use href="#palm" transform="translate(266 222) scale(.78)"/>
+                <use href="#palm" transform="translate(506 238) scale(.96)"/>
+                <g class="stage-hut">
+                  <path d="M325 209l36-29 39 29v39h-75z" fill="#e4b77c" stroke="#9d7358" stroke-width="3"/>
+                  <path d="M316 211l45-38 49 38-8 5-41-31-39 32z" fill="#a9634d"/>
+                  <path d="M350 248v-23q10-13 20 0v23" fill="#785a49"/>
+                  <path d="M332 220h12v12h-12z" fill="#f6e1a4"/>
+                  <g id="island-hut-light" opacity="0"><circle cx="338" cy="226" r="11" fill="#ffd77a" opacity=".4"/><path d="M332 220h12v12h-12z" fill="#ffe19a"/></g>
+                </g>
+                <g class="stage-garden" fill="#d8a66e" stroke="#8a7755" stroke-width="2">
+                  <path d="M415 246l35-16 32 9-35 19z"/>
+                  <path d="M423 242l7-8m9 6 7-8m9 7 7-8" stroke="#548c62" stroke-width="5" stroke-linecap="round"/>
+                </g>
+                <g class="stage-lighthouse">
+                  <path d="M448 199l8-53h16l8 53z" fill="#f4e6bf" stroke="#8e7763" stroke-width="2"/>
+                  <path d="M453 162h22l2 12h-26z" fill="#b66f58"/>
+                  <path d="M452 146h24l-12-11z" fill="#a55f4d"/>
+                  <path d="M456 146h16v10h-16z" fill="#f5d18c"/>
+                  <g id="island-beacon" opacity="0"><circle cx="464" cy="151" r="19" fill="#ffdc83" opacity=".35"/><circle cx="464" cy="151" r="5" fill="#fff0ac"/></g>
+                </g>
+                <path d="M158 274q55 33 140 34m181-5q75-9 119-31" fill="none" stroke="#f7e6b4" stroke-width="3" stroke-linecap="round"/>
+                <rect id="island-light-overlay" width="760" height="360" fill="#172b55" opacity="0" pointer-events="none"/>
+                <rect id="island-weather-tint" width="760" height="360" fill="#ffffff" opacity="0" pointer-events="none"/>
+                <g id="island-weather-effects" pointer-events="none"></g>
+              </svg>
+            </div>
+            <div class="landscape-caption"><div><span class="game-kicker">小岛状态</span><strong id="game-status">等待连接存档</strong></div><span class="island-time-badge" id="island-time-badge">本地时间</span><span class="game-level-badge" id="game-level-badge">Lv. 1 / 40</span></div>
+          </article>
+          <article class="game-controls card">
+            <div class="game-stats">
+              <div><span>钱包金币</span><strong id="game-coins">0</strong></div>
+              <div><span>待领宝箱</span><strong id="game-pending">0</strong></div>
+              <div><span>累计满级</span><strong id="game-completions">0 次</strong></div>
+            </div>
+            <div class="game-idle-info">
+              <div><strong>已挂机时间</strong><span id="game-idle-label">00:00:00</span></div>
+              <div class="game-progress" aria-hidden="true"><span id="game-idle-progress"></span></div>
+              <p id="game-idle-rate">达到 5 级开放挂机</p>
+              <div class="rate-breakdown" aria-label="挂机产量明细">
+                <div><span>基础挂机产量</span><strong id="rate-base">0 枚/分</strong></div>
+                <div><span>藏品加成 <b id="rate-bonus-percent">+0%</b></span><strong id="rate-bonus">+0 枚/分</strong></div>
+                <div class="rate-total"><span>合计产量</span><strong id="rate-total">0 枚/分</strong></div>
+              </div>
+            </div>
+            <div class="game-actions">
+              <button id="game-gather" type="button">手动采集 <small id="game-gather-amount">+1 金币</small></button>
+              <button id="game-claim" type="button">领取挂机宝箱</button>
+              <button id="game-start" type="button">开始挂机</button>
+              <button id="game-upgrade" type="button">升级小岛</button>
+              <button id="game-next" type="button" hidden>开启下一轮</button>
+              <button id="game-retry" type="button" hidden>重试保存</button>
+            </div>
+            <p class="game-upgrade-hint" id="game-upgrade-hint">挂机金币自动进入钱包</p>
+            <p class="game-feedback" id="game-feedback" role="status">请先连接项目数据文件以保存进度。</p>
+          </article>
+        </div>
+        <section class="medal-cabinet" aria-labelledby="cabinet-title">
+          <div class="cabinet-heading"><div><p class="eyebrow">MEDAL COLLECTION</p><h2 id="cabinet-title">勋章展示柜</h2></div><span id="cabinet-count">已获得 0 枚</span></div>
+          <div class="medal-shelves" id="medal-shelves"></div>
+          <div class="medal-guide" id="medal-guide" aria-label="勋章品质顺序"></div>
+          <p class="series-medal-empty">金色珍藏按收集比例升级勋章，其他系列集齐后获得同名勋章。勋章可横向滚动查看。</p>
+        </section>
+        <section class="collection-cabinet" aria-labelledby="collection-title">
+          <div class="collection-heading">
+            <div><p class="eyebrow">ISLAND COLLECTION</p><h2 id="collection-title">藏品书架</h2><p>点击系列卡片查看藏品。当前挂机加成 <strong id="collection-bonus">+0%</strong></p></div>
+            <div class="chest-control"><span>宝箱 <strong id="chest-count">0</strong> 个</span><button id="open-chest" type="button">开启宝箱</button></div>
+          </div>
+          <div class="series-shelf" id="series-shelf"></div>
+          <dialog class="series-dialog" id="series-dialog" aria-labelledby="series-detail-title">
+            <div class="series-dialog-heading">
+              <div><p class="eyebrow">COLLECTION SERIES</p><h3 id="series-detail-title"></h3></div>
+              <button type="button" id="series-close" aria-label="关闭系列详情">关闭</button>
+            </div>
+            <p id="series-detail-description" class="series-description"></p>
+            <p id="series-detail-stats" class="series-stats"></p>
+            <div class="series-detail-grid" id="series-detail-grid"></div>
+          </dialog>
+          <p class="collection-feedback" id="collection-feedback" role="status">手动采集有机会获得宝箱，满级必得一个。</p>
+        </section>
+        <section class="lottery-placeholder" aria-labelledby="lottery-title">
+          <div><p class="eyebrow">FUTURE DRAW</p><h2 id="lottery-title">藏品抽奖</h2><p>抽奖券可通过开启宝箱获得，金色藏品将在后续抽奖中开放。</p></div>
+          <span>开发中 · 抽奖券 <b id="lottery-ticket-count">0</b> 张</span>
+        </section>
+        <section class="island-shop" aria-labelledby="shop-title">
+          <div class="shop-heading">
+            <div><p class="eyebrow">ISLAND SHOP</p><h2 id="shop-title">小岛商店</h2><p>出售重复藏品，或用金币购买宝箱。</p></div>
+            <span class="shop-wallet">钱包 <strong id="shop-coins">0</strong> 金币</span>
+          </div>
+          <div class="shop-layout">
+            <div class="shop-panel">
+              <h3>出售多余藏品</h3>
+              <p>每种藏品保留 1 件，挂机加成继续生效。</p>
+              <div class="shop-sell-scroll" tabindex="0" role="region" aria-label="可出售的重复藏品列表">
+                <ul class="shop-sell-list" id="shop-sell-list"></ul>
+                <p class="shop-empty" id="shop-empty">暂无可出售的重复藏品。</p>
+              </div>
+            </div>
+            <div class="shop-panel shop-chest-panel">
+              <h3>购买宝箱</h3>
+              <p>购买的宝箱与采集、挂机获得的宝箱共用库存。开启可获得藏品或抽奖券。</p>
+              <div class="shop-inventory"><span>宝箱 <strong id="shop-chest-count">0</strong></span><span>抽奖券 <strong id="shop-ticket-count">0</strong></span></div>
+              <div class="shop-actions"><button type="button" id="shop-buy">购买宝箱</button><button type="button" id="shop-open">开启宝箱</button></div>
+            </div>
+          </div>
+          <p class="shop-feedback" id="shop-feedback" role="status"></p>
+        </section>
+        <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>游戏进度保存在项目数据文件</span></footer>
+      </section>
+
+      <section class="page" id="page-todo" aria-labelledby="todo-title" hidden>
+        <div class="todo-header">
+          <div><p class="eyebrow">PERSONAL TASKS</p><h1 id="todo-title">待办事项</h1><p>记下要做的事，按自己的节奏逐项完成。</p></div>
+          <div class="todo-storage" id="todo-storage">
+            <button type="button" id="todo-connect">连接项目数据文件</button>
+            <button type="button" id="todo-manual">使用手动存档</button>
+            <button type="button" id="todo-export" hidden>导出 JSON</button>
+          </div>
+        </div>
+        <div class="todo-summary" aria-label="待办统计">
+          <div class="card"><span>未完成</span><strong id="todo-pending-count">0</strong></div>
+          <div class="card"><span>今天到期</span><strong id="todo-today-count">0</strong></div>
+          <div class="card"><span>已逾期</span><strong id="todo-overdue-count">0</strong></div>
+          <div class="card"><span>已完成</span><strong id="todo-done-count">0</strong></div>
+        </div>
+        <div class="todo-layout">
+          <section class="card todo-editor" aria-labelledby="todo-editor-title">
+            <h2 id="todo-editor-title">新增待办</h2>
+            <form id="todo-form">
+              <fieldset id="todo-fields" disabled>
+                <label for="todo-name">事项名称</label>
+                <input id="todo-name" maxlength="100" required placeholder="例如：整理本周资料">
+                <label for="todo-notes">备注</label>
+                <textarea id="todo-notes" maxlength="2000" rows="4" placeholder="可填写详细内容"></textarea>
+                <label for="todo-priority">优先级</label>
+                <select id="todo-priority"><option value="normal">普通</option><option value="high">高</option><option value="low">低</option></select>
+                <label for="todo-due">截止日期</label>
+                <input id="todo-due" type="date">
+                <div class="todo-form-actions"><button class="todo-primary" type="submit" id="todo-submit">添加待办</button><button type="button" id="todo-cancel" hidden>取消编辑</button></div>
+              </fieldset>
+            </form>
+            <p class="todo-message" id="todo-message" role="status">请先连接项目数据文件，或使用手动存档。</p>
+            <button type="button" id="todo-retry" hidden>重试保存</button>
+          </section>
+          <section class="card todo-list-panel" aria-labelledby="todo-list-title">
+            <h2 id="todo-list-title">事项列表</h2>
+            <div class="todo-filters">
+              <div class="todo-filter-buttons" aria-label="筛选事项">
+                <button type="button" data-todo-filter="all" aria-pressed="true">全部</button>
+                <button type="button" data-todo-filter="pending" aria-pressed="false">未完成</button>
+                <button type="button" data-todo-filter="done" aria-pressed="false">已完成</button>
+              </div>
+              <input id="todo-search" type="search" placeholder="搜索名称或备注" aria-label="搜索待办">
+            </div>
+            <ul class="todo-items" id="todo-items"></ul>
+            <p class="todo-empty" id="todo-empty">暂无待办事项</p>
+          </section>
+        </div>
+        <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>待办与其他数据保存在同一项目文件中</span></footer>
+      </section>
+
+      <section class="page" id="page-settings" aria-labelledby="settings-title" hidden>
+        <div class="settings-header">
+          <div><p class="eyebrow">MAKE IT YOURS</p><h1 id="settings-title">设置你的工作日</h1><p>保存后，首页的倒计时和工资估算会立即更新。</p></div>
+          <span class="settings-badge">☼ 只保存在本机</span>
+        </div>
+        <div class="settings-layout">
+          <form class="card settings-form" id="settings-form">
+            <div class="form-section-title"><span>01</span><div><h2>工资信息</h2><p>用于估算每日、每小时和每秒收入</p></div></div>
+            <label class="field-label" for="monthly-salary">月薪（税前或税后，按你的习惯填写）</label>
+            <div class="input-wrap salary-input"><span>¥</span><input id="monthly-salary" name="monthlySalary" type="number" min="0" step="100" inputmode="decimal" required><span class="input-suffix">元 / 月</span></div>
+            <label class="field-label payday-field" for="pay-day">每月发薪日</label>
+            <div class="input-wrap"><input id="pay-day" name="payDay" type="number" min="1" max="31" step="1" inputmode="numeric" required><span class="input-suffix">日</span></div>
+            <p class="field-help">当月没有该日期时，使用当月最后一天。</p>
+
+            <div class="form-divider"></div>
+            <div class="form-section-title"><span>02</span><div><h2>上下班时间</h2><p>日薪会按有效工作时长折算</p></div></div>
+            <div class="time-fields">
+              <label class="field-label" for="work-start">上班时间<input id="work-start" name="workStart" type="time" required></label>
+              <label class="field-label" for="work-end">下班时间<input id="work-end" name="workEnd" type="time" required></label>
+            </div>
+            <div class="time-fields break-fields">
+              <label class="field-label" for="break-start">休息开始<input id="break-start" name="breakStart" type="time" required></label>
+              <label class="field-label" for="break-end">休息结束<input id="break-end" name="breakEnd" type="time" required></label>
+            </div>
+            <p class="field-help">休息时段不计入每日工作时长和“今天已赚”。设置为相同时间可表示没有固定休息时段。</p>
+            <div class="form-actions"><button class="save-button" type="submit">保存设置 <span aria-hidden="true">✓</span></button><button class="reset-button" id="reset-settings" type="button">恢复默认</button><span class="save-message" id="save-message" role="status"></span></div>
+          </form>
+          <aside class="card settings-summary">
+            <div class="summary-art" aria-hidden="true"><span>☁</span><span>☼</span><span>✦</span></div>
+            <p class="eyebrow">HOW IT WORKS</p><h2>计算方式</h2>
+            <div class="formula-list">
+              <div><span class="formula-num">1</span><p><strong>月薪 ÷ 本月工作日</strong><small>只排除周六和周日</small></p></div>
+              <div><span class="formula-num">2</span><p><strong>日薪 ÷ 每日有效工时</strong><small>上下班时间扣除休息时段</small></p></div>
+              <div><span class="formula-num">3</span><p><strong>时薪 ÷ 3,600</strong><small>得到每秒的工资估算</small></p></div>
+            </div>
+            <div class="privacy-note"><span aria-hidden="true">⌂</span>设置和未来的小游戏数据共用项目文件夹里的 moyu-data.json。</div>
+            <div class="storage-controls">
+              <button class="storage-primary" id="connect-data-settings" type="button">选择项目文件夹</button>
+              <button class="storage-secondary" id="export-data" type="button">导出 JSON</button>
+              <button class="storage-secondary" id="import-data" type="button">导入 JSON</button>
+              <input id="import-data-file" type="file" accept="application/json,.json" hidden>
+            </div>
+            <p class="storage-help" id="storage-help">首次连接时请选择网页所在的 D:\Html 文件夹。部分浏览器需用导入/导出方式更新数据文件。</p>
+          </aside>
+        </div>
+        <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>按周一至周五作为工作日</span></footer>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
