@@ -364,3 +364,16 @@ h1, h2, p { margin-top: 0; }
 @media (max-width: 680px) {
   .holiday-panel { padding: 15px; }.holiday-layout { grid-template-columns: 1fr; }
 }
+/* Keep the home countdown inside its card on narrow screens. */
+@media (max-width: 680px) {
+  #page-home .clock-face {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(4px, 1.3vw, 10px);
+    min-width: 0;
+  }
+  #page-home .time-group { min-width: 0; }
+  #page-home .flip-number { width: 100%; max-width: 105px; }
+  #page-home .clock-colon { font-size: clamp(20px, 5vw, 34px); }
+}
