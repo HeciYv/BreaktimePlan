@@ -1,5 +1,8 @@
 # Breaktime Plan｜摸鱼计划
 
+在线网站
+https://heciyv.github.io/BreaktimePlan/
+
 一个面向个人使用的离线工作台，结合工作时间管理、薪资统计、待办事项和休闲养成游戏，让工作间隙更有趣。
 
 ## 一、网站功能
