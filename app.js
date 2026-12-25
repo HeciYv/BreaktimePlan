@@ -573,7 +573,9 @@
     return writeProjectData();
   }
 
-  islandWorld = window.MoyuIslandWorld.mount();
+  islandWorld = window.MoyuIslandWorld.mount({
+    getSeasonOverride: () => dataStore.game.seasonOverride || null
+  });
   holidays = window.MoyuHolidays.mount();
   todo = window.MoyuTodo.mount({
     getTodos: () => dataStore.todos,

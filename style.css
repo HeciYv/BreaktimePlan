@@ -377,3 +377,19 @@ h1, h2, p { margin-top: 0; }
   #page-home .flip-number { width: 100%; max-width: 105px; }
   #page-home .clock-colon { font-size: clamp(20px, 5vw, 34px); }
 }
+
+/* Subtle seasonal differences retain the existing local time-of-day lighting. */
+#game-landscape[data-season="spring"] #island-clouds { fill: #fff3e8; }
+#game-landscape[data-season="summer"] .sea-glints { opacity: .82; }
+#game-landscape[data-season="autumn"] #island-clouds { fill: #ffe2bd; }
+#game-landscape[data-season="autumn"] .stage-garden { fill: #d18a52; stroke: #936449; }
+#game-landscape[data-season="winter"] #island-clouds { fill: #eaf0f6; }
+#game-landscape[data-season="winter"] .sea-glints { opacity: .32; }
+#game-landscape .season-snow { animation: island-snow-drift 3.6s ease-in-out infinite alternate; }
+@keyframes island-snow-drift {
+  from { transform: translateY(-3px); opacity: .56; }
+  to { transform: translateY(8px); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #game-landscape .season-snow { animation: none; }
+}
