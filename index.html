@@ -78,6 +78,25 @@
             </section>
           </article>
 
+          <section class="card calendar-card" aria-label="签到日历">
+            <div class="calendar-head">
+              <div><p class="eyebrow">DAILY CALENDAR</p><h2 id="calendar-month" aria-live="polite"></h2></div>
+              <div class="calendar-nav">
+                <button type="button" id="calendar-prev" aria-label="上个月">‹</button>
+                <button type="button" id="calendar-today">今天</button>
+                <button type="button" id="calendar-next" aria-label="下个月">›</button>
+              </div>
+            </div>
+            <div class="calendar-week" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+            <div id="calendar-days" aria-labelledby="calendar-month"></div>
+            <div class="calendar-detail" id="calendar-detail" aria-live="polite"></div>
+            <div class="checkin-row">
+              <div><strong id="checkin-count"></strong><small id="checkin-notice" role="status"></small></div>
+              <button type="button" id="checkin-button">今日签到</button>
+            </div>
+          </section>
+        </div>
+        <div class="income-row">
           <article class="card earnings-card">
             <div class="card-heading compact-heading">
               <div>

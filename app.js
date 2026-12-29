@@ -26,6 +26,7 @@
   let islandWorld = null;
   let todo = null;
   let holidays = null;
+  let calendar = null;
   let lastClock = { hours: "", minutes: "", seconds: "" };
 
   function createDefaultData() {
@@ -35,6 +36,7 @@
       settings: { ...defaults },
       preferences: { hideWages: true },
       todos: [],
+      checkIns: [],
       game: {
         gameVersion: 11, coins: 0, coinRemainder: 0, level: 1, pendingIdleChests: 0, completedRuns: 0, chests: 0, collections: {}, seriesMedals: [], goldMedalTier: 0,
         lotteryTickets: 0,
@@ -66,6 +68,7 @@
       settings: normalizeSettings(value.settings),
       preferences: { ...base.preferences, ...(value.preferences || {}) },
       todos: window.MoyuTodo.normalize(value.todos),
+      checkIns: window.MoyuHolidays.normalizeCheckIns(value.checkIns),
       game: { ...base.game, ...(value.game || {}) }
     };
   }
@@ -332,6 +335,7 @@
     if (islandWorld) islandWorld.refresh(now);
     if (todo) todo.refresh();
     if (holidays) holidays.refresh();
+    if (calendar) calendar.refresh(now);
     renderMoney("daily-value", dailyPay, 2);
     renderMoney("hourly-value", hourlyPay, 2);
     renderMoney("monthly-value", settings.monthlySalary, 0);
@@ -577,6 +581,16 @@
     getSeasonOverride: () => dataStore.game.seasonOverride || null
   });
   holidays = window.MoyuHolidays.mount();
+  calendar = window.MoyuHolidays.mountCalendar({
+    records: () => dataStore.checkIns,
+    connected: () => Boolean(dataFileHandle),
+    save: () => {
+      if (!dataFileHandle) manualDirty = true;
+      return dataFileHandle ? writeProjectData() : Promise.resolve("manual");
+    },
+    exportData: downloadProjectData,
+    connect: connectProjectFolder
+  });
   todo = window.MoyuTodo.mount({
     getTodos: () => dataStore.todos,
     setTodos: (items) => { dataStore.todos = items; },
