@@ -121,7 +121,12 @@
               <div class="stat-item"><span>估算时薪</span><strong id="hourly-value">¥0.00</strong></div>
               <div class="stat-item"><span>月薪设置</span><strong id="monthly-value">¥0.00</strong></div>
             </div>
-            <p class="calculation-note">按本月周一至周五计算；法定节假日可在后续版本加入。</p>
+            <div class="overtime-ledger">
+              <div>本月周末加班<strong id="ot-count"></strong></div>
+              <div>加班已赚<strong id="ot-earned"></strong></div>
+              <div>预计加班费<strong id="ot-projected"></strong></div>
+            </div>
+            <p class="calculation-note" id="ot-note"></p>
           </article>
         </div>
         <section class="card payday-card" aria-labelledby="payday-title">
@@ -135,7 +140,7 @@
             <div><span>本月预计收入（估算）</span><strong id="month-projected">¥0.00</strong></div>
             <div><span>截至下次发薪日预计累计</span><strong id="payday-projected">¥0.00</strong></div>
           </div>
-          <p class="payday-note">工资从每月 1 日算到月底。发薪日预计累计按下次发薪日所在月份从 1 日计算，包含发薪日当天。按周一至周五及有效工时估算，月底不足设定日期时取最后一天。</p>
+          <p class="payday-note">按自然月统计，收入含已设置的周末加班费。发薪日预计累计从发薪当月 1 日算至发薪日当天。月底不足设定日期时取最后一天。</p>
         </section>
         <section class="card holiday-panel" aria-labelledby="holiday-title">
           <div class="holiday-heading">
@@ -401,6 +406,21 @@
               <label class="field-label" for="break-end">休息结束<input id="break-end" name="breakEnd" type="time" required></label>
             </div>
             <p class="field-help">休息时段不计入每日工作时长和“今天已赚”。设置为相同时间可表示没有固定休息时段。</p>
+            <div class="form-divider"></div>
+            <div class="form-section-title"><span>03</span><div><h2>周末加班</h2><p>按月勾选加班日期，沿用上方工作和休息时段。</p></div></div>
+            <div class="ot-toolbar">
+              <div><button type="button" id="ot-prev" aria-label="上个月">‹</button><strong id="ot-month" aria-live="polite"></strong><button type="button" id="ot-next" aria-label="下个月">›</button></div>
+              <label>加班倍率 <input type="number" id="ot-rate" min="0" step="0.01" required> 倍</label>
+            </div>
+            <div class="ot-presets" role="group" aria-label="当月休息安排">
+              <button type="button" data-rest="double">每周双休</button>
+              <button type="button" data-rest="single">每周单休</button>
+              <button type="button" data-rest="odd">大小周 · 先单休</button>
+              <button type="button" data-rest="even">大小周 · 先双休</button>
+            </div>
+            <p class="ot-summary" id="ot-summary" role="status"></p>
+            <div class="ot-picker" id="ot-dates"></div>
+            <p class="field-help">每月单独设置，未选日期按休息计算。点击「保存设置」保存所有月份。</p>
             <div class="form-actions"><button class="save-button" type="submit">保存设置 <span aria-hidden="true">✓</span></button><button class="reset-button" id="reset-settings" type="button">恢复默认</button><span class="save-message" id="save-message" role="status"></span></div>
           </form>
           <aside class="card settings-summary">
@@ -410,6 +430,7 @@
               <div><span class="formula-num">1</span><p><strong>月薪 ÷ 本月工作日</strong><small>只排除周六和周日</small></p></div>
               <div><span class="formula-num">2</span><p><strong>日薪 ÷ 每日有效工时</strong><small>上下班时间扣除休息时段</small></p></div>
               <div><span class="formula-num">3</span><p><strong>时薪 ÷ 3,600</strong><small>得到每秒的工资估算</small></p></div>
+              <div><span class="formula-num">4</span><p><strong>周末加班费 = 基础时薪 × 加班倍率 × 有效加班小时</strong><small>加班费在月薪之外累计，节假日与调休标记不自动计薪。</small></p></div>
             </div>
             <div class="privacy-note"><span aria-hidden="true">⌂</span>设置和未来的小游戏数据共用项目文件夹里的 moyu-data.json。</div>
             <div class="storage-controls">
@@ -421,7 +442,7 @@
             <p class="storage-help" id="storage-help">首次连接时请选择网页所在的 D:\Html 文件夹。部分浏览器需用导入/导出方式更新数据文件。</p>
           </aside>
         </div>
-        <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>按周一至周五作为工作日</span></footer>
+        <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>周一至周五计基础工资，周末加班另计</span></footer>
       </section>
     </main>
   </div>

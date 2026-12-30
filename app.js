@@ -16,6 +16,9 @@
     breakEnd: document.getElementById("break-end")
   };
   let dataStore = createDefaultData();
+  const rateInput = document.getElementById("ot-rate");
+  let draftMonths = {};
+  let editingMonth = new Date();
   let settings = dataStore.settings;
   let hideFinancials = true;
   let dataFileHandle = null;
@@ -54,7 +57,8 @@
       workStart: validTime(value.workStart) ? value.workStart : defaults.workStart,
       workEnd: validTime(value.workEnd) ? value.workEnd : defaults.workEnd,
       breakStart: validTime(value.breakStart) ? value.breakStart : defaults.breakStart,
-      breakEnd: validTime(value.breakEnd) ? value.breakEnd : defaults.breakEnd
+      breakEnd: validTime(value.breakEnd) ? value.breakEnd : defaults.breakEnd,
+      overtime: normalizeOvertime(value.overtime)
     };
   }
 
@@ -103,6 +107,29 @@
     });
   }
 
+  const monthId = date => date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0");
+  const weekend = date => date.getDay() === 0 || date.getDay() === 6;
+
+  function normalizeOvertime(raw) {
+    const result = {};
+    for (const [key, entry] of Object.entries(raw || {})) {
+      if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(key) || !Array.isArray(entry?.days)) continue;
+      const days = [...new Set(entry.days)].filter(n => {
+        if (!Number.isInteger(n) || n < 1 || n > 31) return false;
+        const date = new Date(key + "-" + String(n).padStart(2, "0") + "T12:00:00");
+        return monthId(date) === key && weekend(date);
+      }).sort((a,b) => a-b);
+      const rate = Number.isFinite(entry.rate) && entry.rate >= 0 ? entry.rate : 2;
+      if (days.length || rate !== 2) result[key] = { days, rate };
+    }
+    return result;
+  }
+
+  function overtimeRate(date) {
+    const plan = settings.overtime?.[monthId(date)];
+    return weekend(date) && plan?.days.includes(date.getDate()) ? plan.rate : null;
+  }
+
   function monthWorkdays(date) {
     const year = date.getFullYear();
     const month = date.getMonth();
@@ -148,18 +175,21 @@
   function periodEarnings(startDate, endDate, now, schedule) {
     let earned = 0;
     let projected = 0;
+    let overtimeEarned = 0, overtimeProjected = 0;
     const workdaysByMonth = new Map();
 
     for (const day = new Date(startDate); day < endDate; day.setDate(day.getDate() + 1)) {
-      if (day.getDay() === 0 || day.getDay() === 6 || !schedule.dailySeconds) continue;
+      const rate = overtimeRate(day);
+      if ((weekend(day) && rate === null) || !schedule.dailySeconds) continue;
       const monthKey = day.getFullYear() + "-" + day.getMonth();
       if (!workdaysByMonth.has(monthKey)) workdaysByMonth.set(monthKey, monthWorkdays(day));
-      const dailyPay = settings.monthlySalary / workdaysByMonth.get(monthKey);
+      const dailyPay = settings.monthlySalary / workdaysByMonth.get(monthKey) * (rate ?? 1);
       projected += dailyPay;
+      let dayEarned = 0;
 
       const nextDay = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
       if (now >= nextDay) {
-        earned += dailyPay;
+        dayEarned = dailyPay;
       } else if (now > day) {
         const start = timeAt(day, schedule.startMin).getTime();
         const end = Math.min(now.getTime(), timeAt(day, schedule.endMin).getTime());
@@ -167,10 +197,15 @@
         if (schedule.breakEndMin > schedule.breakStartMin) {
           elapsed -= overlapSeconds(start, end, timeAt(day, schedule.breakStartMin).getTime(), timeAt(day, schedule.breakEndMin).getTime());
         }
-        earned += dailyPay * Math.min(1, Math.max(0, elapsed / schedule.dailySeconds));
+        dayEarned = dailyPay * Math.min(1, Math.max(0, elapsed / schedule.dailySeconds));
+      }
+      earned += dayEarned;
+      if (rate !== null) {
+        overtimeEarned += dayEarned;
+        overtimeProjected += dailyPay;
       }
     }
-    return { earned, projected };
+    return { earned, projected, overtimeEarned, overtimeProjected };
   }
 
   function payCycleStats(now, schedule) {
@@ -186,7 +221,7 @@
     const paydayMonthStart = new Date(payday.getFullYear(), payday.getMonth(), 1);
     const afterPayday = new Date(payday.getFullYear(), payday.getMonth(), payday.getDate() + 1);
     const throughPayday = periodEarnings(paydayMonthStart, afterPayday, now, schedule);
-    return { payday, earned: current.earned, projected: current.projected, paydayProjected: throughPayday.projected };
+    return { payday, ...current, paydayProjected: throughPayday.projected };
   }
 
   function formatPayCountdown(seconds) {
@@ -321,12 +356,13 @@
 
   function update() {
     const now = new Date();
-    const workday = now.getDay() !== 0 && now.getDay() !== 6;
+    const rate = overtimeRate(now);
+    const workday = !weekend(now) || rate !== null;
     const stats = scheduleStats();
     const days = monthWorkdays(now);
     const dailyPay = days ? settings.monthlySalary / days : 0;
     const hourlyPay = stats.dailySeconds ? dailyPay / (stats.dailySeconds / 3600) : 0;
-    const perSecond = stats.dailySeconds ? dailyPay / stats.dailySeconds : 0;
+    const perSecond = stats.dailySeconds ? dailyPay * (rate ?? 1) / stats.dailySeconds : 0;
 
     document.getElementById("today-label").textContent = `${now.getFullYear()}年${String(now.getMonth() + 1).padStart(2, "0")}月${String(now.getDate()).padStart(2, "0")}日 · 本地时间`;
     document.getElementById("weekday-label").textContent = `${weekdays[now.getDay()]} · ${now.toLocaleDateString("zh-CN", { month: "long", day: "numeric" })}`;
@@ -341,6 +377,13 @@
     renderMoney("monthly-value", settings.monthlySalary, 0);
     renderMoney("per-second-value", perSecond, 5);
     const payCycle = payCycleStats(now, stats);
+    const plan = settings.overtime?.[monthId(now)];
+    document.getElementById("ot-count").textContent = (plan?.days.length || 0) + " 天";
+    document.getElementById("ot-note").textContent = plan?.days.length
+      ? "加班日期 " + plan.days.join("、") + " 日 · 按基础时薪的 " + plan.rate + " 倍另计"
+      : "基础工资按周一至周五计算，可在设置中勾选周末加班日期。";
+    renderMoney("ot-earned", payCycle.overtimeEarned, 2);
+    renderMoney("ot-projected", payCycle.overtimeProjected, 2);
     const paydayToday = payCycle.payday.toDateString() === now.toDateString();
     document.getElementById("payday-countdown").textContent = paydayToday
       ? "今天发薪" : formatPayCountdown((payCycle.payday.getTime() - now.getTime()) / 1000);
@@ -367,7 +410,7 @@
       if (now < stats.start) {
         status.innerHTML = '<span class="status-dot"></span>还没到上班时间';
       } else if (now < stats.end) {
-        status.innerHTML = '<span class="status-dot"></span>正在上班';
+        status.innerHTML = '<span class="status-dot"></span>' + (rate !== null ? "周末加班中" : "正在上班");
       } else {
         status.classList.add("is-done");
         status.innerHTML = '<span class="status-dot"></span>今天下班啦';
@@ -406,8 +449,75 @@
     applyFinancialVisibility();
   }
 
+  function renderOvertime() {
+    const key = monthId(editingMonth);
+    const entry = draftMonths[key] ??= { days: [], rate: 2 };
+    const year = editingMonth.getFullYear(), month = editingMonth.getMonth();
+    document.getElementById("ot-month").textContent = year + " 年 " + (month + 1) + " 月";
+    rateInput.value = entry.rate;
+    const picker = document.getElementById("ot-dates");
+    picker.replaceChildren();
+    const saturdays = [];
+    const boxes = new Map();
+    const presets = document.querySelectorAll(".ot-presets button");
+    function presetDays(mode) {
+      if (mode === "double") return [];
+      if (mode === "single") return [...saturdays];
+      return saturdays.filter((_, i) => i % 2 === (mode === "odd" ? 0 : 1));
+    }
+    function syncPreset() {
+      for (const button of presets) {
+        const days = presetDays(button.dataset.rest);
+        const matches = days.length === entry.days.length && days.every(n => entry.days.includes(n));
+        button.setAttribute("aria-pressed", String(matches));
+      }
+      document.getElementById("ot-summary").textContent =
+        "大小周从本月首个周六（" + saturdays[0] + " 日）起交替。单休只休周日。已选加班 " + entry.days.length + " 天。";
+    }
+    for (const dow of [6, 0]) {
+      const row = document.createElement("div");
+      row.textContent = weekdays[dow];
+      for (let n = 1; n <= new Date(year, month + 1, 0).getDate(); n++) {
+        if (new Date(year, month, n).getDay() !== dow) continue;
+        const label = document.createElement("label");
+        const box = document.createElement("input");
+        box.type = "checkbox";
+        if (dow === 6) saturdays.push(n);
+        boxes.set(n, box);
+        box.checked = entry.days.includes(n);
+        box.setAttribute("aria-label", (month+1) + " 月 " + n + " 日 " + weekdays[dow] + "加班");
+        box.onchange = () => {
+          if (box.checked) entry.days.push(n);
+          else entry.days = entry.days.filter(day => day !== n);
+          syncPreset();
+        };
+        label.append(box, String(n));
+        row.append(label);
+      }
+      picker.append(row);
+    }
+    for (const button of presets) {
+      button.onclick = () => {
+        entry.days = presetDays(button.dataset.rest);
+        for (const [day, box] of boxes) box.checked = entry.days.includes(day);
+        syncPreset();
+      };
+    }
+    syncPreset();
+  }
+  rateInput.oninput = () => { draftMonths[monthId(editingMonth)].rate = rateInput.valueAsNumber; };
+  for (const [id, step] of [["ot-prev", -1], ["ot-next", 1]]) {
+    document.getElementById(id).onclick = () => {
+      if (!rateInput.reportValidity()) return;
+      editingMonth = new Date(editingMonth.getFullYear(), editingMonth.getMonth() + step, 1);
+      renderOvertime();
+    };
+  }
+
   function renderSettings() {
     Object.keys(inputs).forEach((key) => { inputs[key].value = settings[key]; });
+    draftMonths = normalizeOvertime(settings.overtime);
+    renderOvertime();
   }
 
   async function persistSettings(next) {
@@ -474,7 +584,8 @@
       workStart: inputs.workStart.value,
       workEnd: inputs.workEnd.value,
       breakStart: inputs.breakStart.value,
-      breakEnd: inputs.breakEnd.value
+      breakEnd: inputs.breakEnd.value,
+      overtime: normalizeOvertime(draftMonths)
     };
     if (!form.reportValidity()) return;
     if (timeToMinutes(next.workEnd) <= timeToMinutes(next.workStart)) {

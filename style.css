@@ -425,6 +425,26 @@ h1, h2, p { margin-top: 0; }
   .income-row .stat-item { flex-direction: column; align-items: flex-start; }
   .calendar-nav { gap: 0; }
 }
+.overtime-ledger { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; background: #f1f6ed; color: #61775e; padding: 10px; border-radius: 11px; margin-top: 10px; font-size: 11px; }
+.overtime-ledger strong { display: block; font: 600 14px "Segoe UI",sans-serif; color: #41664c; margin-top: 4px; overflow-wrap: anywhere; }
+.ot-toolbar, .ot-toolbar > div, .ot-picker > div { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ot-toolbar { justify-content: space-between; font-size: 13px; }
+.ot-toolbar button, .ot-toolbar input, .ot-picker label { border: 1px solid #dbe6d8; background: #fafbf6; border-radius: 9px; color: #496951; }
+.ot-toolbar button { width: 34px; height: 34px; font-size: 20px; cursor: pointer; }
+.ot-toolbar input { width: 72px; padding: 6px; font-size: 16px; }
+.ot-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ot-presets button { cursor: pointer; color: #45634b; background: #fafbf6; border: 1px solid #dbe6d8; border-radius: 9px; padding: 0 12px; min-height: 36px; font-size: 12px; }
+.ot-presets button:hover { border-color: #709076; }
+.ot-presets button[aria-pressed="true"] { background: #537c60; border-color: #537c60; color: white; }
+.ot-summary { margin: 7px 0 0; font-size: 11px; color: #647861; line-height: 1.6; }
+@media (max-width: 680px) {
+  .ot-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ot-presets button { padding: 0 4px; min-height: 42px; }
+}
+.ot-picker { display: grid; gap: 7px; margin: 12px 0 8px; font-size: 12px; }
+.ot-picker label { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 48px; height: 35px; cursor: pointer; }
+.ot-picker input { margin: 0; accent-color: #507955; }
+.ot-picker label:has(:checked) { background: #e1efdd; border-color: #94b58a; }
 /* Keep the home countdown inside its card on narrow screens. */
 @media (max-width: 680px) {
   #page-home .clock-face {
