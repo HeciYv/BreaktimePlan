@@ -13,7 +13,8 @@
   ];
   const UNIT = 60000; // 用修为 × 60000 保存整数，按毫秒结算小数部分。
   const OFFLINE = 8 * 3600000;
-  const create = () => ({ level: 1, units: 0, lastAt: 0, failures: 0, events: [] });
+  const create = () => ({ level: 1, units: 0, lastAt: 0, failures: 0, events: [],
+    inventory: window.MoyuInventory.normalize() });
   const format = value => value.toLocaleString("zh-CN");
   const name = level => realms[Math.floor((level - 1) / 10)][0] + "期 · " +
     (level % 10 ? "一二三四五六七八九"[level % 10 - 1] + "层" : "大圆满");
@@ -31,6 +32,7 @@
 
   function normalize(raw) {
     const s = create();
+    s.inventory = window.MoyuInventory.normalize(raw?.inventory);
     if (!Number.isSafeInteger(raw?.lastAt) || raw.lastAt <= 0) return s;
     s.lastAt = Math.min(raw.lastAt, Date.now());
     if (Number.isInteger(raw.level) && raw.level >= 1 && raw.level <= 90) s.level = raw.level;
@@ -84,6 +86,12 @@
     const events = find("#dao-events");
     let state, lastSave, pending = false, error = false, scene = "meditate";
     let wasConnected = false;
+    const inventory = window.MoyuInventory.mount(find(".dao-kit"), change => {
+      if (state !== api.current() || pending || !api.isConnected()) return false;
+      change();
+      save();
+      return true;
+    });
 
     function save() {
       const target = state;
@@ -131,6 +139,7 @@
 
     function render() {
       const s = state;
+      inventory.refresh(s.inventory, name(s.level), api.isConnected(), pending);
       const { rate, cost, major, ready, max, chance, trial, bolts, cap } = info(s);
       const connected = api.isConnected();
       const active = connected && s.lastAt > 0;

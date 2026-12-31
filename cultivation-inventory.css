@@ -1,0 +1,63 @@
+.dao-kit { margin-bottom: 20px; }
+.dao-kit section { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.kit-head, .kit-foot, .bag-tools, .bag-pages:not([hidden]) {
+  display: flex; align-items: center; gap: 8px; color: #60796c; font-size: 12px;
+}
+.kit-head { min-height: 30px; }
+.kit-head h2 { margin-right: auto; }
+.dao-kit button {
+  cursor: pointer; padding: 6px 13px; background: #f2f5ed; border: 1px solid #dce6db;
+  border-radius: 8px; color: #39665a; font-size: 12px;
+}
+.dao-kit button:disabled { cursor: default; opacity: .65; }
+.dao-kit button:hover:enabled, .dao-kit button[aria-pressed=true] {
+  border-color: #62937c; background: #def0df; color: #214b3e;
+}
+.dao-kit .bag-tools button[aria-pressed=true], .kit-foot button:enabled {
+  background: #315d52; color: white; border-color: #315d52;
+}
+.kit-portrait {
+  border-radius: 14px; display: grid; position: relative; flex: 1;
+  grid-template-columns: clamp(66px,7vw,88px) 1fr clamp(66px,7vw,88px);
+  grid-template-rows: repeat(3,1fr); padding: 12px 5%; gap: 10px;
+  background: url("assets/cultivator.svg") center / auto 100% no-repeat,
+    linear-gradient(#e2ede4, #fff5d9 58%, #c1d5c7);
+}
+#kit-realm {
+  position:absolute; bottom: 4%; left: 50%; transform: translateX(-50%);
+  background: #204944ec; color:#fff1ce; padding:6px 14px; white-space: nowrap;
+  font: bold 15px KaiTi, SimSun, serif; border-radius: 5px;
+}
+.dao-kit .kit-slot {
+  display:grid; justify-items:center; align-content:center; gap:6px; align-self:center;
+  aspect-ratio:1; width:100%; min-width:0; padding:3px;
+  background:#fffef4e8; border:1px solid #adc2b2; border-radius:12px;
+  box-shadow: inset 0 0 0 3px #fffffe, 0 3px 9px #28534d12;
+}
+.kit-slot svg { width:44%; min-width:24px; max-width:38px; fill:none; stroke:#60887b; stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
+.kit-slot span { width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.dao-kit .kit-slot.filled { border-color:#be9455; background:#fff3d5; color:#835a26; }
+.dao-kit .kit-slot[aria-pressed=true] { outline:2px solid #52816d; }
+.bag-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(4px,.65vw,10px); }
+.bag-grid > * {
+  min-width:0; aspect-ratio:1; border:1px solid #dae4d9; border-radius:9px;
+  background:linear-gradient(140deg,#eef1e9,#f7f7ef); box-shadow:inset 0 1px 4px #2d543907;
+}
+.bag-grid > span { display:grid; place-items:center; }
+.bag-grid > span::before { content:""; width:11%; aspect-ratio:1; transform:rotate(45deg); border:1px solid #d6dfd3; }
+.dao-kit .bag-grid button { padding:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; background:#fff4dd; border-color:#dcc298; }
+.bag-grid small { display:block; font-size:10px; margin-top:2px; color:#93652e; }
+.bag-pages { justify-content:center; }
+.kit-foot { margin-top:auto; border-top:1px solid #e6ebe2; padding-top:10px; min-height:40px; }
+.kit-foot span { flex:1; overflow-wrap:anywhere; }
+@media(max-width:800px) {
+  .kit-portrait { min-height:330px; }
+  .dao-kit .bag-grid { gap:5px; }
+}
+@media(max-width:480px) {
+  .kit-portrait { grid-template-columns:56px 1fr 56px; padding:10px; min-height:264px; }
+  #kit-realm { font-size:12px; padding:5px 7px; }
+  .dao-kit .bag-grid { gap:3px; }
+  .dao-kit .bag-grid button { font-size:10px; }
+  .dao-kit button { padding:5px 9px; }
+}

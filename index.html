@@ -7,6 +7,8 @@
   <title>摸鱼计划 · 今天也要轻松一点</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="cultivation.css">
+  <link rel="stylesheet" href="cultivation-inventory.css">
+  <script defer src="cultivation-inventory.js"></script>
   <script defer src="cultivation.js"></script>
   <script src="game-config.js" defer></script>
   <script src="game.js" defer></script>
@@ -446,6 +448,31 @@
           <section>
             <h2>山中见闻</h2>
             <div id="dao-events" aria-live="polite"></div>
+          </section>
+        </div>
+        <div class="dao-detail dao-kit">
+          <section aria-labelledby="kit-title">
+            <div class="kit-head"><h2 id="kit-title">随身装备</h2><span id="kit-count"></span></div>
+            <div class="kit-portrait">
+              <span id="kit-realm"></span>
+            </div>
+            <div class="kit-foot"><span id="kit-info"></span><button id="kit-remove" type="button" hidden>卸下</button></div>
+          </section>
+          <section aria-labelledby="bag-title">
+            <div class="kit-head"><h2 id="bag-title">仓库</h2><span id="bag-count"></span>
+              <button id="bag-sort" type="button">整理</button>
+            </div>
+            <div class="bag-tools">
+              <button type="button" data-kind="all">全部</button>
+              <button type="button" data-kind="gear">装备</button>
+              <button type="button" data-kind="item">物品</button>
+              <span id="bag-slot"></span>
+            </div>
+            <div class="bag-grid" role="group" aria-label="仓库物品"></div>
+            <div class="bag-pages" hidden>
+              <button type="button" id="bag-prev">上一页</button><span id="bag-page"></span><button type="button" id="bag-next">下一页</button>
+            </div>
+            <div class="kit-foot"><span id="bag-info" role="status"></span><button id="bag-equip" type="button" hidden>穿戴</button></div>
           </section>
         </div>
       </section>
