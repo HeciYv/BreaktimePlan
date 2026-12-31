@@ -617,10 +617,11 @@
     };
     // 每格的宽度与轨道元素相同，窗口缩放后仍能对齐中心线。
     const position = i => "translateX(" + (-100 * i - 50) + "%)";
+    const whitePrizeColor = config.collectionTiers.find(tier => tier.id === "white").color;
     function prizeCard(item) {
       const card = document.createElement("div");
       card.className = "draw-item";
-      card.style.setProperty("--prize", item.color || (item.currency === "coins" ? "#ffe7ae" : "#caead5"));
+      card.style.setProperty("--prize", item.currency ? whitePrizeColor : item.color);
       card.style.setProperty("--edge", item.edge || (item.currency === "coins" ? "#cb9938" : "#6ca889"));
       card.innerHTML = item.currency ? '<svg viewBox="0 0 100 94">' + currencyArt[item.currency] + '</svg>' : collectionArt(item, false);
       card.append(prizeName(item));
@@ -714,7 +715,7 @@
       drawStart.disabled = true;
       drawTen.disabled = true;
       setText(size === 10 ? "draw-ten" : "draw-start", "抽奖中…");
-      setText("draw-result", size === 10 ? "十连抽 · 指针将停在本组最高品质藏品上，随后揭晓全部十件" : "正在抽取奖励…");
+      setText("draw-result", size === 10 ? "十连抽" : "正在抽取奖励…");
       setText("draw-hint", "关闭弹窗可跳过动画");
       // 与现有 action 一起结算并保存，动画完成只负责展示结果。
       s.lotteryTickets -= price;
