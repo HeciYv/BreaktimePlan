@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 64 64" stroke="#344d49" stroke-width="2" stroke-linejoin="round">
+<style>.piece{display:none}.piece:target{display:inline}</style>
+<defs>
+<linearGradient id="rain"><stop stop-color="#fa7290"/><stop offset=".33" stop-color="#ffda79"/><stop offset=".66" stop-color="#74ebdd"/><stop offset="1" stop-color="#a684ef"/></linearGradient>
+<g id="shape0"><path d="M22 45L46 9 58 5 55 18 26 49Z"/><path fill="white" d="M25 41L56 7 29 45Z"/><path fill="#987344" d="M11 34L23 40 34 52 30 54 24 48 11 61 5 55 19 42 9 38Z"/></g>
+<g id="shape1"><path d="M23 6L5 17 2 35 13 41 19 32 13 56 32 61 51 56 45 32 51 41 62 35 59 17 41 6Z"/><path fill="#fff2cf" d="M23 6L32 22 41 6H48L30 35 25 57 19 55 27 29 16 10Z"/><path fill="#b78640" d="M18 29H46V35H18Z"/></g>
+<g id="shape2"><path d="M10 5H40L35 36Q40 47 55 40Q65 55 50 58H8L7 48 14 36Z"/><path fill="#f4d497" d="M9 5H42V14H10ZM8 50Q42 56 57 47V55L50 58H8Z"/><path fill="none" d="M14 15L36 31M37 15L14 31"/></g>
+<g id="shape3"><path d="M9 48L3 14 22 28 32 4 42 28 61 14 55 48Z"/><path fill="#f9dc93" d="M8 43H56V54H8ZM32 17L43 34 32 44 21 34Z"/></g>
+<g id="shape4"><path fill="none" stroke-width="4" d="M18 3L32 17 46 3M32 48V61M27 60L32 49 37 60"/><path d="M32 11L55 32 32 54 9 32Z"/><circle cx="32" cy="32" r="13" fill="#fff5d6"/></g>
+<g id="shape5"><path d="M27 3H37Q49 15 40 25C68 43 45 61 32 61S-4 43 24 25Q14 16 27 3Z"/><path fill="#eac582" d="M20 23H44V29H20Z"/></g>
+<g id="shape6"><path d="M10 20H54Q60 42 46 46L51 58H42L37 49H27L22 58H13L18 46Q4 41 10 20Z"/><path d="M5 17H59V23H5ZM14 16L25 9 32 3 39 9 50 16Z" fill="#ffe2a2"/></g>
+<g id="shape7"><circle cx="32" cy="31" r="25"/><path d="M7 30Q28 41 56 24Q43 55 7 30Z" fill="#fff4ca"/><circle cx="23" cy="17" r="6" fill="white"/></g>
+<g id="shape8"><path d="M10 32H54V55H10ZM16 32L27 21 21 12 32 4 43 12 37 21 48 32Z"/><path d="M6 40H58V48H6Z" fill="#f8cd7c"/></g>
+<g id="shape9"><path d="M26 35H38V61H26Z"/><circle cx="32" cy="25" r="22"/><circle cx="32" cy="25" r="15" fill="#d1ffff"/></g>
+<g id="shape10"><path d="M12 8H52V56H12Z"/><path fill="#fee1a3" d="M6 4H58V12H6ZM6 52H58V60H6Z"/><path d="M12 44L24 28 32 39 40 24 52 44Z" fill="#345652"/></g>
+<g id="shape11"><path d="M32 53Q2 54 3 24L18 29 13 13 27 21 32 4 38 21 51 13 46 29 61 24Q62 54 32 53Z"/><path d="M10 31L32 49 54 31 32 54Z" fill="#ffeab6"/></g>
+<g id="shape12"><path d="M7 51L15 36Q10 15 26 10L32 3 38 10Q54 15 49 36L57 51Z"/><path fill="#edc676" d="M5 46H59V54H5ZM16 17H48V23H16Z"/></g>
+<path id="gem" d="M0-6L5 0 0 6-5 0Z" fill="#fff3c1" stroke="#996827"/>
+</defs>
+<g class="piece" id="g100001" fill="#e9edec"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110001" fill="#e9edec"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120001" fill="#e9edec"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130001" fill="#e9edec"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140001" fill="#e9edec"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150001" fill="#e9edec"><use xlink:href="#shape5"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100002" fill="#6ac989"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110002" fill="#6ac989"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120002" fill="#6ac989"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130002" fill="#6ac989"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140002" fill="#6ac989"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150002" fill="#6ac989"><use xlink:href="#shape6"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100003" fill="#75bbef"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110003" fill="#75bbef"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120003" fill="#75bbef"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130003" fill="#75bbef"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140003" fill="#75bbef"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150003" fill="#75bbef"><use xlink:href="#shape7"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100004" fill="#b696f5"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110004" fill="#b696f5"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120004" fill="#b696f5"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130004" fill="#b696f5"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140004" fill="#b696f5"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150004" fill="#b696f5"><use xlink:href="#shape8"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100005" fill="#fa99c0"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110005" fill="#fa99c0"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120005" fill="#fa99c0"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130005" fill="#fa99c0"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140005" fill="#fa99c0"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150005" fill="#fa99c0"><use xlink:href="#shape9"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100006" fill="#ffad59"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110006" fill="#ffad59"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120006" fill="#ffad59"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130006" fill="#ffad59"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140006" fill="#ffad59"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150006" fill="#ffad59"><use xlink:href="#shape10"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100007" fill="#e85c58"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110007" fill="#e85c58"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120007" fill="#e85c58"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130007" fill="#e85c58"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140007" fill="#e85c58"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150007" fill="#e85c58"><use xlink:href="#shape6"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100008" fill="#ffd451"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110008" fill="#ffd451"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120008" fill="#ffd451"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130008" fill="#ffd451"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140008" fill="#ffd451"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150008" fill="#ffd451"><use xlink:href="#shape11"/><use xlink:href="#gem" x="32" y="34"/></g>
+<g class="piece" id="g100009" fill="url(#rain)"><use xlink:href="#shape0"/><use xlink:href="#gem" x="22" y="43"/></g>
+<g class="piece" id="g110009" fill="url(#rain)"><use xlink:href="#shape1"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g120009" fill="url(#rain)"><use xlink:href="#shape2"/><use xlink:href="#gem" x="25" y="24"/></g>
+<g class="piece" id="g130009" fill="url(#rain)"><use xlink:href="#shape3"/><use xlink:href="#gem" x="32" y="33"/></g>
+<g class="piece" id="g140009" fill="url(#rain)"><use xlink:href="#shape4"/><use xlink:href="#gem" x="32" y="32"/></g>
+<g class="piece" id="g150009" fill="url(#rain)"><use xlink:href="#shape12"/><use xlink:href="#gem" x="32" y="34"/></g>
+</svg>
