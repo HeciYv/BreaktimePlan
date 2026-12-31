@@ -173,7 +173,7 @@
         '<span>' + tier.tier + ' ' + percent(tier.weight / totalWeight * (1 - config.chestTicketChance)) + '</span>').join("") +
         '<span>抽奖券 ' + percent(config.chestTicketChance) + '</span></div>' +
       '<p>金色藏品仅可通过藏品抽奖获得。每次消耗 ' + config.draw.cost + ' 张券，最多 ' + config.draw.pity +
-      ' 抽必得金色。出金即重置保底，具体概率见抽奖弹窗。</p>' +
+      ' 抽必得金色。十连抽至少获得一件紫色藏品，金色保底逐抽累计，出金即重置。</p>' +
       '<p>普通藏品先判定品质，再按系列权重抽取。新系列首次获得后显示在书架。</p>' +
       '<p>小岛商店可出售重复藏品，也可用金币购买同一种宝箱。</p>' +
       '<p>每满级一次，勋章依次从白色升至蓝色、紫色、粉色、红色。完成红色后，下一次满级获得新白色勋章。</p>' +
@@ -581,6 +581,10 @@
     const drawDialog = byId("draw-dialog");
     const track = byId("draw-track");
     const drawStart = byId("draw-start");
+    const drawTen = byId("draw-ten");
+    const batch = byId("draw-batch");
+    const reel = drawDialog.querySelector(".draw-reel");
+    const purpleItems = allCollections.filter(item => item.tier === "紫色");
     const { cost, pity, rewards } = config.draw;
     const pool = rewards.map(reward => ({
       ...reward, items: reward.currency ? [reward] : allCollections.filter(item => item.tier === reward.name)
@@ -612,6 +616,15 @@
     };
     // 每格的宽度与轨道元素相同，窗口缩放后仍能对齐中心线。
     const position = i => "translateX(" + (-100 * i - 50) + "%)";
+    function prizeCard(item) {
+      const card = document.createElement("div");
+      card.className = "draw-item";
+      card.style.setProperty("--prize", item.color || (item.currency === "coins" ? "#ffe7ae" : "#caead5"));
+      card.style.setProperty("--edge", item.edge || (item.currency === "coins" ? "#cb9938" : "#6ca889"));
+      card.innerHTML = item.currency ? '<svg viewBox="0 0 100 94">' + currencyArt[item.currency] + '</svg>' : collectionArt(item, false);
+      card.append(prizeName(item));
+      return card;
+    }
     function fillTrack(steps, prize) {
       const cells = document.createDocumentFragment();
       const items = [];
@@ -622,13 +635,7 @@
         else if (i === steps) item = prize;
         else if (!item) item = drawPrize(0);
         items.push(item);
-        const card = document.createElement("div");
-        card.className = "draw-item";
-        card.style.setProperty("--prize", item.color || (item.currency === "coins" ? "#ffe7ae" : "#caead5"));
-        card.style.setProperty("--edge", item.edge || (item.currency === "coins" ? "#cb9938" : "#6ca889"));
-        card.innerHTML = item.currency ? '<svg viewBox="0 0 100 94">' + currencyArt[item.currency] + '</svg>' : collectionArt(item, false);
-        card.append(prizeName(item));
-        cells.append(card);
+        cells.append(prizeCard(item));
       }
       track.replaceChildren(cells);
       visibleItems = items.slice(-11);
@@ -636,11 +643,13 @@
     }
 
     function renderDraw(s) {
-      setText("lottery-description", "常驻开放 · 每次 " + cost + " 张券 · 最多 " + pity + " 抽必得金色藏品");
+      setText("lottery-description", "单抽 " + cost + " 张券 · 十连必得紫色 · 最多 " + pity + " 抽必得金色");
       if (!drawDialog.open || spin) return;
       if (lastOwner !== s) {
         lastOwner = s;
         lastPrize = null;
+        batch.hidden = true;
+        reel.hidden = false;
         fillTrack(0, null);
         setText("draw-result", "红线停在哪一格，就获得哪件奖励");
       }
@@ -651,6 +660,8 @@
       setText("draw-balance", s.lotteryTickets);
       setText("draw-start", (lastPrize ? "再抽一次" : "开始抽奖") + " · " + cost + " 张");
       drawStart.disabled = !canPlay() || saving || s.lotteryTickets < cost;
+      setText("draw-ten", "十连抽 · " + cost * 10 + " 张");
+      drawTen.disabled = !canPlay() || saving || s.lotteryTickets < cost * 10;
       const hint = saveFailed ? "保存失败，请关闭弹窗后重试保存" :
         !api.isConnected() ? "请先连接存档或开启手动存档" :
         saving ? "正在保存…" : api.isManual() ? "手动存档，请在退出前导出 JSON" : "";
@@ -664,9 +675,32 @@
     };
     byId("draw-close").onclick = () => drawDialog.close();
     drawDialog.onclose = () => { if (spin) spin.finish(); };
-    drawStart.onclick = action(s => {
-      if (spin || saving || s.lotteryTickets < cost) return "";
-      const prize = drawPrize(s.drawMisses);
+    function rollBatch(misses, size) {
+      const results = [];
+      for (let i = 0; i < size; i++) {
+        const item = drawPrize(misses);
+        results.push({ item, guaranteed: misses >= pity - 1 });
+        misses = item.tier === "金色" ? 0 : misses + 1;
+      }
+      if (size === 10 && !results.some(r => r.item.tier === "紫色")) {
+        // 优先替换货币或低品质奖励。若十个都是金色，保留首抽保底及末抽的重置。
+        const replace = results.find(r => r.item.currency || ["白色", "蓝色"].includes(r.item.tier))
+          || results.find(r => r.item.tier !== "金色") || results[8];
+        replace.item = pick(purpleItems);
+        replace.guaranteed = true;
+      }
+      return { results, misses };
+    }
+
+    function runDraw(s, size) {
+      const price = cost * size;
+      if (!drawDialog.open || spin || saving || s.lotteryTickets < price) return "";
+      const { results, misses } = rollBatch(s.drawMisses, size);
+      const prize = results.find(r => r.item.tier === "金色")?.item
+        || results.find(r => r.item.tier === "紫色")?.item || results[0].item;
+      batch.hidden = true;
+      reel.hidden = false;
+      drawDialog.scrollTop = 0;
       const steps = 29;
       fillTrack(steps, prize);
       const end = position(5 + steps);
@@ -675,34 +709,54 @@
         easing: "cubic-bezier(.15,.65,.15,1)"
       });
       drawStart.disabled = true;
-      setText("draw-start", "抽奖中…");
-      setText("draw-result", "正在抽取奖励…");
+      drawTen.disabled = true;
+      setText(size === 10 ? "draw-ten" : "draw-start", "抽奖中…");
+      setText("draw-result", size === 10 ? "十连抽 · 指针展示本组精选奖励，随后揭晓全部十件" : "正在抽取奖励…");
       setText("draw-hint", "关闭弹窗可跳过动画");
       // 与现有 action 一起结算并保存，动画完成只负责展示结果。
-      s.lotteryTickets -= cost;
+      s.lotteryTickets -= price;
+      s.drawMisses = misses;
       setText("draw-balance", s.lotteryTickets);
-      const guaranteed = s.drawMisses === pity - 1;
-      s.drawMisses = prize.tier === "金色" ? 0 : s.drawMisses + 1;
-      let message;
-      if (prize.currency) {
-        s[prize.currency] += prize.amount;
-        message = "获得" + prizeName(prize);
-      } else {
-        const count = ++s.collections[prize.id];
-        message = (guaranteed ? "保底 · " : "") + prize.tier + (count === 1 ? "新藏品" : "重复藏品") +
-          "「" + prize.name + "」 · " + (count === 1 ? "挂机产量 +" + percent(prize.bonus) : "现有 " + count + " 件");
+      let message, fresh = 0;
+      for (const result of results) {
+        const { item, guaranteed } = result;
+        if (item.currency) {
+          s[item.currency] += item.amount;
+          message = "获得" + prizeName(item);
+        } else {
+          const count = ++s.collections[item.id];
+          result.isNew = count === 1;
+          if (result.isNew) fresh++;
+          message = (guaranteed ? "保底 · " : "") + item.tier + (result.isNew ? "新藏品" : "重复藏品") +
+            "「" + item.name + "」 · " + (result.isNew ? "挂机产量 +" + percent(item.bonus) : "现有 " + count + " 件");
+        }
       }
+      if (size === 10) message = "十连抽 · 金色 " + results.filter(r => r.item.tier === "金色").length +
+        " 件 · 紫色 " + results.filter(r => r.item.tier === "紫色").length + " 件 · 新藏品 " + fresh + " 种";
       spin.onfinish = () => {
         track.style.transform = end;
         track.children[5 + steps].classList.add("winner");
         lastPrize = prize;
         spin = null;
+        if (size === 10) {
+          batch.replaceChildren(...results.map(({ item, guaranteed, isNew }) => {
+            const card = prizeCard(item);
+            const label = document.createElement("small");
+            label.textContent = item.currency ? "已入账" : item.tier + (guaranteed ? " · 保底" : "") + (isNew ? " · 新" : "");
+            card.append(label);
+            return card;
+          }));
+          reel.hidden = true;
+          batch.hidden = false;
+        }
         setText("draw-result", message);
         setText("collection-feedback", message);
         renderDraw(current());
       };
       return message;
-    });
+    }
+    drawStart.onclick = action(s => runDraw(s, 1));
+    drawTen.onclick = action(s => runDraw(s, 10));
 
     function renderCabinet(s) {
       const key = s.completedRuns + "|" + s.goldMedalTier + "|" + s.seriesMedals.join(",") + "|" + allCollections.map((item) => s.collections[item.id]).join(",");

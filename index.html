@@ -318,13 +318,15 @@
               <div class="draw-window"><div id="draw-track"></div></div>
               <div class="draw-needle"></div>
             </div>
+            <div id="draw-batch" hidden aria-label="十连抽结果"></div>
             <div id="draw-result" role="status"></div>
             <div class="draw-actions"><span>持有 <b id="draw-balance">0</b> 张抽奖券</span>
               <button type="button" id="draw-start" class="draw-button"></button>
+              <button type="button" id="draw-ten" class="draw-button"></button>
             </div>
             <p id="draw-hint" role="status"></p>
             <details class="draw-rules"><summary>奖池与概率</summary><div id="draw-odds"></div>
-              <p>同品质藏品等概率，可重复获得。抽中任意金色后保底重置，进度随存档保留。滚动顺序仅作展示。</p>
+              <p>同品质藏品等概率，可重复获得。每次十连抽至少获得一件紫色藏品。单抽和十连共享金色保底，逐抽累计，出金即重置。滚动顺序仅作展示。</p>
             </details>
           </dialog>
         </section>

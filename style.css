@@ -273,6 +273,19 @@ h1, h2, p { margin-top: 0; }
 .draw-needle::after { bottom: 0; border-bottom: 11px solid #be4939; }
 #draw-result { font-size: 15px; font-weight: 600; margin: 0 12px 18px; color: #83541e; }
 #draw-dialog .draw-actions { padding: 0 8px; }
+#draw-ten:enabled { background: #785592; }
+#draw-ten:hover:enabled { background: #623d7b; }
+#draw-batch:not([hidden]) { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; margin: 16px auto; width: min(92%,580px); }
+#draw-batch .draw-item { margin: 0; padding: 6px 0; font-size: 12px; }
+#draw-batch svg { width: min(62%,54px); margin-bottom: 2px; }
+#draw-batch small { display: block; font-weight: 500; margin-top: 3px; }
+@media (max-width: 560px) {
+  #draw-dialog .draw-actions > span { width: 100%; }
+  #draw-dialog .draw-button { padding: 0 9px; font-size: 12px; }
+  #draw-batch:not([hidden]) { gap: 4px; width: 96%; }
+  #draw-batch .draw-item { font-size: 10px; overflow-wrap: anywhere; }
+  #draw-batch small { font-size: 9px; }
+}
 @media (max-width: 480px) {
   .draw-button { padding: 0 13px; }
   .draw-actions { gap: 9px; }
