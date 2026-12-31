@@ -585,6 +585,7 @@
     const batch = byId("draw-batch");
     const reel = drawDialog.querySelector(".draw-reel");
     const purpleItems = allCollections.filter(item => item.tier === "紫色");
+    const drawQuality = ["白色", "蓝色", "紫色", "粉色", "红色", "金色"];
     const { cost, pity, rewards } = config.draw;
     const pool = rewards.map(reward => ({
       ...reward, items: reward.currency ? [reward] : allCollections.filter(item => item.tier === reward.name)
@@ -696,8 +697,10 @@
       const price = cost * size;
       if (!drawDialog.open || spin || saving || s.lotteryTickets < price) return "";
       const { results, misses } = rollBatch(s.drawMisses, size);
-      const prize = results.find(r => r.item.tier === "金色")?.item
-        || results.find(r => r.item.tier === "紫色")?.item || results[0].item;
+      // 只选择动画停位，保留实际发奖顺序。同品质取先抽到的一件。
+      const prize = results.reduce((best, next) =>
+        drawQuality.indexOf(next.item.tier) > drawQuality.indexOf(best.item.tier) ? next : best
+      ).item;
       batch.hidden = true;
       reel.hidden = false;
       drawDialog.scrollTop = 0;
@@ -711,7 +714,7 @@
       drawStart.disabled = true;
       drawTen.disabled = true;
       setText(size === 10 ? "draw-ten" : "draw-start", "抽奖中…");
-      setText("draw-result", size === 10 ? "十连抽 · 指针展示本组精选奖励，随后揭晓全部十件" : "正在抽取奖励…");
+      setText("draw-result", size === 10 ? "十连抽 · 指针将停在本组最高品质藏品上，随后揭晓全部十件" : "正在抽取奖励…");
       setText("draw-hint", "关闭弹窗可跳过动画");
       // 与现有 action 一起结算并保存，动画完成只负责展示结果。
       s.lotteryTickets -= price;
