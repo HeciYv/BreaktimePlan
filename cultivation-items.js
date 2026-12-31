@@ -1,11 +1,12 @@
 (() => {
   "use strict";
 
-  // 正式物品只在此登记。已发布的 ID 永久保留，不能改给其他物品。
+  // 九境装备由 cultivation-gear.js 生成。已发布的 ID 永久保留。
   // 模板（仅示例，不参与游戏）：
-  // { id: 100001, name: "示例剑", type: "weapon", quality: "普通",
+  // { id: 100010, name: "示例剑", type: "weapon", quality: "普通",
   //   description: "", icon: "", bonuses: {}, minLevel: 1, maxStack: 1, sellPrice: 0 },
   const definitions = [
+    ...window.MoyuGear.definitions,
   ];
 
   // 每段从起始编号到起始编号 + 9998，两个编号段之间的空号保留。
@@ -44,14 +45,14 @@
       if (typeof name !== "string" || !name.trim()) fail("缺少名称");
       if (typeof quality !== "string" || !quality.trim()) fail("品质无效");
       if (typeof description !== "string" || typeof icon !== "string") fail("描述和图标路径应为字符串");
-      if (icon && (!/^assets\/[\w\u4e00-\u9fff./-]+$/u.test(icon) || icon.includes(".."))) fail("图标应位于 assets 目录");
+      if (icon && (!/^assets\/[\w\u4e00-\u9fff./-]+(?:#g\d+)?$/u.test(icon) || icon.includes(".."))) fail("图标应位于 assets 目录");
       if (!bonuses || typeof bonuses !== "object" || Array.isArray(bonuses) ||
           !Object.values(bonuses).every(Number.isFinite)) fail("属性加成应为数值表");
       if (!Number.isInteger(minLevel) || minLevel < 1 || minLevel > 90) fail("等级应为 1 至 90");
       if (!Number.isSafeInteger(maxStack) || maxStack < 1 || (range.equipment && maxStack !== 1)) fail("堆叠上限无效，装备只能为 1");
       if (!Number.isSafeInteger(sellPrice) || sellPrice < 0) fail("售价应为非负整数");
       byId.set(id, Object.freeze({
-        id, name: name.trim(), type, typeName: range.label, slot: range.equipment ? type : null,
+        id, tier: row.tier, name: name.trim(), type, typeName: range.label, slot: range.equipment ? type : null,
         quality, description, icon, bonuses: Object.freeze({ ...bonuses }), minLevel, maxStack, sellPrice
       }));
     }

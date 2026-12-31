@@ -21,13 +21,17 @@
 
   function info(s) {
     const index = Math.floor((s.level - 1) / 10);
-    const [, rate, total, base, bolts, trial] = realms[index];
+    const [, baseRate, total, base, bolts, trial] = realms[index];
+    const { totals } = window.MoyuGear.summary(s.inventory.worn, s.level);
+    const rate = Math.round(baseRate * (100 + totals.speed) * 100) / 10000;
+    const lossPercent = 20 * (100 - totals.protection) / 100;
     const cost = total * UNIT / (index === 8 ? 9 : 10);
     const max = s.level === 90;
     const major = !max && s.level % 10 === 0;
     const cap = cost * (Math.min(90, index * 10 + 11) - s.level);
     return { rate, cost, cap, max, major, ready: !max && s.units >= cost,
-      chance: Math.min(100, (base || 0) + s.failures * 10), bolts, trial };
+      chance: Math.min(100, (base || 0) + s.failures * 10 + totals.trial), bolts, trial,
+      offline: totals.offline, lossPercent, loss: cost * lossPercent / 100 };
   }
 
   function normalize(raw) {
@@ -47,22 +51,23 @@
     s.events = [text, ...s.events].slice(0, 3);
   }
 
-  function settle(s, now) {
+  function settle(s, now, offline = false) {
     if (!s.lastAt || now <= s.lastAt || s.level === 90) return 0;
-    const { cap, rate } = info(s);
-    const gain = Math.min(cap - s.units, Math.min(OFFLINE, now - s.lastAt) * rate);
+    const details = info(s);
+    const factor = offline ? 1 + details.offline / 100 : 1;
+    const gain = Math.min(details.cap - s.units, Math.round(Math.min(OFFLINE, now - s.lastAt) * details.rate * factor));
     s.lastAt = now;
     s.units += gain;
     return gain;
   }
 
   function advance(s, storm, random = Math.random) {
-    const { ready, major, chance, cost, trial } = info(s);
+    const { ready, major, chance, cost, trial, loss } = info(s);
     if (!s.lastAt || !ready || major !== storm) return false;
     if (major && random() * 100 >= chance) {
-      s.units -= cost / 5;
+      s.units -= loss;
       s.failures++;
-      record(s, trial + "失败，损失 " + format(cost / UNIT / 5) + " 修为。下次成功率 " + info(s).chance + "%。");
+      record(s, trial + "失败，损失 " + format(loss / UNIT) + " 修为。下次成功率 " + info(s).chance + "%。");
     } else {
       s.units -= cost;
       s.level++;
@@ -88,6 +93,7 @@
     let wasConnected = false;
     const inventory = window.MoyuInventory.mount(find(".dao-kit"), change => {
       if (state !== api.current() || pending || !api.isConnected()) return false;
+      settle(state, Date.now());
       change();
       save();
       return true;
@@ -119,7 +125,7 @@
         pending = error = false;
         lastSave = now;
         if (connected) {
-          const gained = settle(state, now);
+          const gained = settle(state, now, true);
           if (gained >= UNIT) record(state, "离线获得 " + format(Math.floor(gained / UNIT)) + " 修为（最多 8 小时）。");
         }
       }
@@ -139,8 +145,8 @@
 
     function render() {
       const s = state;
-      inventory.refresh(s.inventory, name(s.level), api.isConnected(), pending, s.level);
-      const { rate, cost, major, ready, max, chance, trial, bolts, cap } = info(s);
+      inventory.refresh(s.inventory, name(s.level), api.isConnected(), pending, s.level, !!s.lastAt);
+      const { rate, cost, major, ready, max, chance, trial, bolts, cap, lossPercent, loss } = info(s);
       const connected = api.isConnected();
       const active = connected && s.lastAt > 0;
       const storm = scene === "storm";
@@ -161,7 +167,7 @@
       text("h1", travel ? "御剑寻幽" : storm ? "破境渡劫" : "云间问道");
       text("header p", travel ? "历练尚未开放，当前仅预览场景。" : max ? "九境圆满，静候仙缘。" :
         showTrial && chance === 100 ? "道基稳固，此劫必成。" :
-        showTrial ? "失败损失本层修为的 20%，不掉境界。" :
+        showTrial ? "失败损失本层修为的 " + lossPercent + "%，不掉境界。" :
         storm ? "大圆满修为满后，方可引雷渡劫。" :
         full ? "修为已满，请手动突破后继续修炼。" : "松风入定，吐纳天地灵气。");
       text(".dao-preview", travel ? "场景预览" : "等级 " + s.level + " / 90");
@@ -180,7 +186,7 @@
       put(titles[0], storm && trial ? trial : "修炼进度");
       put(titles[1], "修行纪事");
       const stats = storm && trial ?
-        [["天雷", bolts + " 道"], ["成功率", chance + "%"], ["失败损失", chance === 100 ? "无" : format(cost / UNIT / 5)]] :
+        [["天雷", bolts + " 道"], ["成功率", chance + "%"], ["失败损失", chance === 100 ? "无" : format(loss / UNIT)]] :
         [["下一境界", next], ["距修满", max ? "—" : ready ? "已满" : remaining],
          ["额外修为", format(Math.floor(Math.max(0, s.units - cost) / UNIT))]];
       page.querySelectorAll(".dao-detail dl div").forEach((row, i) => {
@@ -191,7 +197,7 @@
         !connected ? "连接项目文件夹，或选择手动存档后导出 JSON。" :
         !active ? "点击开始修炼，关闭网页后最多结算 8 小时。" :
         showTrial && chance === 100 ? "确认渡劫后将晋升至" + next + "。" :
-        storm ? showTrial ? "失败扣除本层修为的 20%，下次成功率提高 10 个百分点。" :
+        storm ? showTrial ? "失败扣除本层修为的 " + lossPercent + "%，下次成功率提高 10 个百分点。" :
         "大圆满修为满后可渡劫，每次渡劫只判定一次。" :
         ready ? major ? "请前往渡劫，确认后进行判定。" : "修为已足，点击手动突破。多余修为将继承。" :
         "小境界需手动突破，修为可累积到本境大圆满。";

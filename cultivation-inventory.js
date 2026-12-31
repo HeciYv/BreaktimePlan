@@ -1,5 +1,6 @@
 (() => {
   const catalog = window.MoyuItems;
+  const gear = window.MoyuGear;
   const slots = [
     ["weapon", "武器", "M5 27L12 20M5 17L15 27M10 17L23 4L29 3L28 9L15 22M14 18L24 8"],
     ["robe", "衣袍", "M11 4L3 9L5 17L9 15L7 28H25L23 15L27 17L29 9L21 4M11 4L17 13M21 4L12 17M10 17H22M11 20H22M14 20L12 28"],
@@ -13,12 +14,14 @@
   // 存档只保存物品引用和实例数据。旧记录按原名称展示，不按同名猜测 ID。
   function info(item) {
     if (!Object.hasOwn(item, "itemId")) return item;
-    return catalog.get(item.itemId) || { name: "未知物品 #" + item.itemId, description: "配置暂缺，原记录已保留" };
+    return catalog.get(item.itemId) || { name: "未知物品", description: "配置暂缺，原记录已保留" };
   }
 
-  function add(inventory, itemId, quantity = 1) {
+  function add(inventory, itemId, quantity = 1, quality) {
     const def = catalog.get(itemId);
     if (!def) throw new RangeError("未登记的物品 ID " + itemId);
+    if (quality !== undefined && (!Number.isInteger(def.tier) || !gear.qualities.some(q => q[0] === quality)))
+      throw new RangeError("装备品质无效");
     if (!Number.isSafeInteger(quantity) || quantity < 1 || Math.ceil(quantity / def.maxStack) > 10000)
       throw new RangeError("数量应为正整数，每批最多 10000 组");
     if (def.maxStack > 1) {
@@ -34,7 +37,9 @@
     }
     while (quantity > 0) {
       const amount = Math.min(quantity, def.maxStack);
-      inventory.bag.push({ itemId, quantity: amount });
+      const item = { itemId, quantity: amount };
+      if (Number.isInteger(def.tier)) item.quality = quality ?? def.quality;
+      inventory.bag.push(item);
       quantity -= amount;
     }
   }
@@ -51,19 +56,85 @@
       if (Object.hasOwn(names, key) && info(item).slot === key && (item.quantity ?? 1) === 1) worn[key] = { ...item };
       else bag.push({ ...item });
     }
-    return { bag, worn };
+    const claimedLevel = Number.isInteger(raw?.claimedLevel) && raw.claimedLevel >= 0 && raw.claimedLevel <= 90
+      ? raw.claimedLevel : 0;
+    return { bag, worn, claimedLevel };
   }
 
   function mount(root, commit) {
     const get = selector => root.querySelector(selector);
     const grid = get(".bag-grid");
     const filters = root.querySelectorAll("[data-kind]");
-    let data, kind, slot, selected, page, connected, pending, message, level;
+    let data, kind, slot, selected, page, connected, pending, message, level, started;
     const isGear = item => Object.hasOwn(names, info(item).slot);
     const describe = item => {
       const def = info(item);
-      return [def.name, item.itemId && "ID " + item.itemId, def.typeName, def.quality,
+      const g = gear.detail(item);
+      if (g) return [def.name, g.quality, g.set.rank, g.set.name + "套装",
+        gear.label(g.key, g.value), "需 " + def.minLevel + " 级"].join(" · ");
+      return [def.name, def.typeName, def.quality,
         def.minLevel > 1 && "需 " + def.minLevel + " 级", def.description].filter(Boolean).join(" · ");
+    };
+
+    function imageFor(def) {
+      const icon = document.createElement("img");
+      icon.alt = def.name;
+      icon.onerror = () => icon.replaceWith(def.name);
+      icon.src = def.icon;
+      return icon;
+    }
+    const guide = document.getElementById("kit-guide");
+    document.getElementById("kit-odds").textContent = "品质概率与主属性倍率　" +
+      gear.qualities.map(([q, mult, weight]) => q + " " + weight + "%（×" + mult + "）").join(" · ");
+    gear.sets.forEach((set, tier) => {
+      const group = document.createElement("section");
+      const title = document.createElement("strong");
+      title.textContent = set.name + " · " + set.rank + "　" + (tier * 10 + 1) + " 级";
+      const effect = document.createElement("p");
+      effect.textContent = set.title + " · " + gear.label(...set.effects[2].slice(1));
+      group.append(title, effect);
+      for (const def of catalog.list().filter(d => d.tier === tier)) {
+        const row = document.createElement("div");
+        row.append(imageFor(def), def.name, "　", gear.label(...Object.entries(def.bonuses)[0]));
+        group.append(row);
+      }
+      guide.append(group);
+    });
+
+    function renderBonuses(worn) {
+      const { totals, counts } = gear.summary(worn, level);
+      const panel = get("#kit-bonus");
+      panel.replaceChildren();
+      function line(text, muted = false) {
+        const p = document.createElement("div");
+        p.textContent = text;
+        if (muted) p.className = "kit-future";
+        panel.append(p);
+      }
+      const stats = keys => keys.filter(k => totals[k]).map(k => gear.label(k, totals[k])).join(" · ");
+      line(stats(["speed","offline","trial","protection"]) || "暂无修炼或渡劫加成");
+      const future = stats(["attack","defense","travel","shorten","luck","yield"]);
+      if (future) line("待开放 · " + future, true);
+      counts.forEach((count, i) => {
+        if (!count) return;
+        const set = gear.sets[i];
+        const effects = set.effects.filter(([n]) => count >= n)
+          .map(([n,key,value]) => (n === 6 ? set.title + " " : "") + gear.label(key,value));
+        line(set.name + " " + count + "/6　" + (effects.join(" · ") || "再穿一件激活修炼加成"));
+      });
+    }
+
+    get("#kit-claim").onclick = () => {
+      if (!started || data.claimedLevel >= level) return;
+      const received = [];
+      for (let i = data.claimedLevel + 1; i <= level; i++) received.push(gear.reward(i));
+      update(() => {
+        data.bag.unshift(...received.reverse());
+        data.claimedLevel = level;
+        page = 0;
+        slot = "";
+        kind = "all";
+      }, "已领取 " + received.length + " 件装备，已放在仓库前列");
     };
 
     function browse(category, target = "") {
@@ -113,9 +184,6 @@
         if (old) data.bag[i] = old;
         else data.bag.splice(i, 1);
         data.worn[key] = selected;
-        slot = key;
-        kind = "gear";
-        page = 0;
       }, "已穿戴" + info(selected).name + (old ? "，原装备已放回仓库" : ""));
     };
     get("#kit-remove").onclick = () => {
@@ -138,6 +206,11 @@
     function draw() {
       const { bag, worn } = data;
       const locked = !connected || pending;
+      const claim = get("#kit-claim");
+      const available = Math.max(0, level - data.claimedLevel);
+      claim.disabled = locked || !started || !available;
+      claim.textContent = !started ? "修炼后领取" : available ? "领取 " + available + " 件" : "已领取";
+      renderBonuses(worn);
       const list = bag.filter(item => slot ? info(item).slot === slot :
         kind === "all" || (kind === "gear") === isGear(item));
       const pages = Math.max(1, Math.ceil(list.length / size));
@@ -148,6 +221,11 @@
         const [key, label] = slots[i];
         button.setAttribute("aria-pressed", String(slot === key));
         button.classList.toggle("filled", !!worn[key]);
+        button.querySelector("img")?.remove();
+        const part = gear.detail(worn[key]);
+        button.dataset.quality = part?.quality || "";
+        button.querySelector("svg").style.display = part ? "none" : "";
+        if (part) button.insertBefore(imageFor(part.def), button.lastElementChild);
         button.lastElementChild.textContent = worn[key] ? info(worn[key]).name : label;
         button.title = label + " · " + (worn[key] ? describe(worn[key]) : "未穿戴");
         button.setAttribute("aria-label", button.title);
@@ -171,16 +249,14 @@
           cell.type = "button";
           cell.title = describe(item);
           const def = info(item);
+          const part = gear.detail(item);
+          cell.dataset.quality = part?.quality || "";
           cell.textContent = def.name;
           if (catalog.get(item.itemId)?.icon) {
-            const icon = document.createElement("img");
-            icon.alt = def.name;
-            icon.onerror = () => icon.replaceWith(def.name);
-            icon.src = def.icon;
-            cell.replaceChildren(icon);
+            cell.replaceChildren(imageFor(def));
           }
           const tag = document.createElement("small");
-          tag.textContent = isGear(item) ? names[def.slot] : "×" + (item.quantity || 1);
+          tag.textContent = part ? part.set.name : isGear(item) ? names[def.slot] : "×" + (item.quantity || 1);
           cell.append(tag);
           cell.setAttribute("aria-pressed", String(selected === item));
           cell.onclick = () => {
@@ -203,9 +279,10 @@
     }
 
     return {
-      refresh(next, realm, online, busy, currentLevel) {
+      refresh(next, realm, online, busy, currentLevel, active) {
         get("#kit-realm").textContent = realm;
-        const changed = connected !== online || pending !== busy || level !== currentLevel;
+        const changed = connected !== online || pending !== busy || level !== currentLevel || started !== active;
+        started = active;
         level = currentLevel;
         connected = online;
         pending = busy;

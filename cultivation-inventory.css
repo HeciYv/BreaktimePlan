@@ -48,6 +48,36 @@
 .dao-kit .bag-grid button { padding:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; background:#fff4dd; border-color:#dcc298; }
 .bag-grid small { display:block; font-size:10px; margin-top:2px; color:#93652e; }
 .bag-grid img { display:block; margin:auto; width:65%; height:54%; object-fit:contain; }
+.kit-slot img { width: 55%; max-width: 42px; }
+.dao-kit [data-quality="普通"] { --edge:#a1b1aa; --paper:#f6f8f6; }
+.dao-kit [data-quality="精良"] { --edge:#659a74; --paper:#e8f4e5; }
+.dao-kit [data-quality="稀有"] { --edge:#5193cc; --paper:#e1f1ff; }
+.dao-kit [data-quality="史诗"] { --edge:#a27ad3; --paper:#f2eafe; }
+.dao-kit [data-quality="传说"] { --edge:#db9326; --paper:#fff0c7; }
+.dao-kit button[data-quality]:not([data-quality=""]) {
+  background:linear-gradient(150deg,#fffef6,var(--paper)); border-color:var(--edge);
+  box-shadow:inset 0 -3px var(--edge); color:#274f45;
+}
+.dao-kit .bag-grid button[aria-pressed=true] { outline:2px solid #28594d; outline-offset:1px; }
+.bag-grid button[data-quality] small { color:#41625b; }
+.dao-kit #kit-claim:enabled { background:#315d52; color:white; }
+.kit-bonus { font-size:12px; line-height:1.8; background:#edf3ea; padding:9px 12px; border-radius:10px; }
+.kit-bonus .kit-future { color:#83633e; }
+.kit-book { padding:16px 22px; background:#fffef8; color:#315d52; border:1px solid #dee6db; border-radius:16px; font-size:13px; margin-bottom:18px; }
+.kit-book summary { cursor:pointer; font-weight:700; }
+.kit-book p { line-height:1.7; }
+#kit-guide { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:12px; }
+#kit-guide section { background:#f2f5ee; border-radius:12px; padding:14px; }
+#kit-guide p { color:#93652e; margin:5px 0; }
+#kit-guide div { display:flex; align-items:center; gap:7px; font-size:12px; }
+#kit-guide img { width:32px; height:32px; }
+@media(max-width:480px) {
+  .dao-kit .kit-head { flex-wrap:wrap; gap:4px; }
+  .dao-kit .kit-head button { padding:5px 6px; }
+  .dao-kit .kit-slot img { width:24px; }
+  .dao-kit .kit-slot { font-size:10px; gap:2px; }
+  .dao-kit .bag-grid button[data-quality] small { margin:0; font-size:9px; }
+}
 .bag-pages { justify-content:center; }
 .kit-foot { margin-top:auto; border-top:1px solid #e6ebe2; padding-top:10px; min-height:40px; }
 .kit-foot span { flex:1; overflow-wrap:anywhere; }
