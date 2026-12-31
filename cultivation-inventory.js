@@ -1,5 +1,5 @@
 (() => {
-  // 仓库保存物品实例。装备带 slot，普通物品可带 quantity，名称和描述只按文本展示。
+  const catalog = window.MoyuItems;
   const slots = [
     ["weapon", "武器", "M5 27L12 20M5 17L15 27M10 17L23 4L29 3L28 9L15 22M14 18L24 8"],
     ["robe", "衣袍", "M11 4L3 9L5 17L9 15L7 28H25L23 15L27 17L29 9L21 4M11 4L17 13M21 4L12 17M10 17H22M11 20H22M14 20L12 28"],
@@ -8,17 +8,47 @@
     ["pendant", "玉佩", "M10 3L16 9L22 3M16 9L25 17L16 25L7 17ZM16 14L19 17L16 20L13 17ZM16 25V30"],
     ["relic", "法宝", "M16 3L27 13L16 28L5 13ZM5 13H27M16 3L12 13L16 28L20 13Z"]
   ];
-  const names = Object.fromEntries(slots);
+  const names = Object.fromEntries(catalog.ranges.filter(r => r.equipment).map(r => [r.type, r.label]));
   const size = 35;
+  // 存档只保存物品引用和实例数据。旧记录按原名称展示，不按同名猜测 ID。
+  function info(item) {
+    if (!Object.hasOwn(item, "itemId")) return item;
+    return catalog.get(item.itemId) || { name: "未知物品 #" + item.itemId, description: "配置暂缺，原记录已保留" };
+  }
+
+  function add(inventory, itemId, quantity = 1) {
+    const def = catalog.get(itemId);
+    if (!def) throw new RangeError("未登记的物品 ID " + itemId);
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || Math.ceil(quantity / def.maxStack) > 10000)
+      throw new RangeError("数量应为正整数，每批最多 10000 组");
+    if (def.maxStack > 1) {
+      for (const stack of inventory.bag) {
+        if (stack.itemId !== itemId || Object.keys(stack).some(k => k !== "itemId" && k !== "quantity")) continue;
+        const count = stack.quantity ?? 1;
+        if (!Number.isSafeInteger(count) || count < 1 || count >= def.maxStack) continue;
+        const amount = Math.min(quantity, def.maxStack - count);
+        stack.quantity = count + amount;
+        quantity -= amount;
+        if (!quantity) return;
+      }
+    }
+    while (quantity > 0) {
+      const amount = Math.min(quantity, def.maxStack);
+      inventory.bag.push({ itemId, quantity: amount });
+      quantity -= amount;
+    }
+  }
+
   function normalize(raw) {
     const bag = [], worn = {};
-    const valid = item => item && typeof item.name === "string" && item.name.trim();
+    const valid = item => item && (Number.isSafeInteger(item.itemId) ||
+      (!Object.hasOwn(item, "itemId") && typeof item.name === "string" && item.name.trim()));
     for (const item of Array.isArray(raw?.bag) ? raw.bag : []) {
       if (valid(item)) bag.push({ ...item });
     }
     for (const [key, item] of Object.entries(raw?.worn || {})) {
       if (!valid(item)) continue;
-      if (Object.hasOwn(names, key) && item.slot === key) worn[key] = { ...item };
+      if (Object.hasOwn(names, key) && info(item).slot === key && (item.quantity ?? 1) === 1) worn[key] = { ...item };
       else bag.push({ ...item });
     }
     return { bag, worn };
@@ -28,9 +58,13 @@
     const get = selector => root.querySelector(selector);
     const grid = get(".bag-grid");
     const filters = root.querySelectorAll("[data-kind]");
-    let data, kind, slot, selected, page, connected, pending, message;
-    const isGear = item => Object.hasOwn(names, item.slot);
-    const describe = item => [item.name, item.description].filter(Boolean).join(" · ");
+    let data, kind, slot, selected, page, connected, pending, message, level;
+    const isGear = item => Object.hasOwn(names, info(item).slot);
+    const describe = item => {
+      const def = info(item);
+      return [def.name, item.itemId && "ID " + item.itemId, def.typeName, def.quality,
+        def.minLevel > 1 && "需 " + def.minLevel + " 级", def.description].filter(Boolean).join(" · ");
+    };
 
     function browse(category, target = "") {
       kind = category;
@@ -72,8 +106,8 @@
 
     get("#bag-equip").onclick = () => {
       const i = data.bag.indexOf(selected);
-      if (i < 0 || !isGear(selected)) return;
-      const key = selected.slot;
+      if (i < 0 || !isGear(selected) || info(selected).minLevel > level || (selected.quantity ?? 1) !== 1) return;
+      const key = info(selected).slot;
       const old = data.worn[key];
       update(() => {
         if (old) data.bag[i] = old;
@@ -82,7 +116,7 @@
         slot = key;
         kind = "gear";
         page = 0;
-      }, "已穿戴" + selected.name + (old ? "，原装备已放回仓库" : ""));
+      }, "已穿戴" + info(selected).name + (old ? "，原装备已放回仓库" : ""));
     };
     get("#kit-remove").onclick = () => {
       const item = data.worn[slot];
@@ -91,12 +125,12 @@
         delete data.worn[slot];
         data.bag.unshift(item);
         page = 0;
-      }, item.name + "已放回仓库");
+      }, info(item).name + "已放回仓库");
     };
     get("#bag-sort").onclick = () => {
-      const rank = item => isGear(item) ? slots.findIndex(([key]) => item.slot === key) : slots.length;
+      const rank = item => isGear(item) ? slots.findIndex(([key]) => info(item).slot === key) : slots.length;
       update(() => {
-        data.bag.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "zh-CN"));
+        data.bag.sort((a, b) => rank(a) - rank(b) || info(a).name.localeCompare(info(b).name, "zh-CN"));
         page = 0;
       }, "已按装备部位和名称整理");
     };
@@ -104,7 +138,7 @@
     function draw() {
       const { bag, worn } = data;
       const locked = !connected || pending;
-      const list = bag.filter(item => slot ? item.slot === slot :
+      const list = bag.filter(item => slot ? info(item).slot === slot :
         kind === "all" || (kind === "gear") === isGear(item));
       const pages = Math.max(1, Math.ceil(list.length / size));
       page = Math.min(page, pages - 1);
@@ -114,8 +148,8 @@
         const [key, label] = slots[i];
         button.setAttribute("aria-pressed", String(slot === key));
         button.classList.toggle("filled", !!worn[key]);
-        button.lastElementChild.textContent = worn[key]?.name || label;
-        button.title = label + " · " + (worn[key]?.name || "未穿戴");
+        button.lastElementChild.textContent = worn[key] ? info(worn[key]).name : label;
+        button.title = label + " · " + (worn[key] ? describe(worn[key]) : "未穿戴");
         button.setAttribute("aria-label", button.title);
       });
       get("#kit-info").textContent = !slot ? "选择装备位，查看仓库中可穿戴的装备" :
@@ -136,9 +170,17 @@
         if (item) {
           cell.type = "button";
           cell.title = describe(item);
-          cell.textContent = item.name;
+          const def = info(item);
+          cell.textContent = def.name;
+          if (catalog.get(item.itemId)?.icon) {
+            const icon = document.createElement("img");
+            icon.alt = def.name;
+            icon.onerror = () => icon.replaceWith(def.name);
+            icon.src = def.icon;
+            cell.replaceChildren(icon);
+          }
           const tag = document.createElement("small");
-          tag.textContent = isGear(item) ? names[item.slot] : "×" + (item.quantity || 1);
+          tag.textContent = isGear(item) ? names[def.slot] : "×" + (item.quantity || 1);
           cell.append(tag);
           cell.setAttribute("aria-pressed", String(selected === item));
           cell.onclick = () => {
@@ -155,14 +197,16 @@
         kind === "all" ? "仓库空空，尚未收纳物品" : kind === "gear" ? "暂无装备" : "暂无物品");
       const equip = get("#bag-equip");
       equip.hidden = !selected || !isGear(selected);
-      equip.disabled = locked;
-      equip.textContent = selected && worn[selected.slot] ? "替换" : "穿戴";
+      const limited = selected && info(selected).minLevel > level;
+      equip.disabled = locked || limited || (selected?.quantity ?? 1) !== 1;
+      equip.textContent = limited ? "等级不足" : selected && worn[info(selected).slot] ? "替换" : "穿戴";
     }
 
     return {
-      refresh(next, realm, online, busy) {
+      refresh(next, realm, online, busy, currentLevel) {
         get("#kit-realm").textContent = realm;
-        const changed = connected !== online || pending !== busy;
+        const changed = connected !== online || pending !== busy || level !== currentLevel;
+        level = currentLevel;
         connected = online;
         pending = busy;
         if (data !== next) {
@@ -172,6 +216,6 @@
       }
     };
   }
-  window.MoyuInventory = { normalize, mount };
+  window.MoyuInventory = { normalize, add, mount };
 })();
 

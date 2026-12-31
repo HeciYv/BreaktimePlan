@@ -47,6 +47,7 @@
 .bag-grid > span::before { content:""; width:11%; aspect-ratio:1; transform:rotate(45deg); border:1px solid #d6dfd3; }
 .dao-kit .bag-grid button { padding:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; background:#fff4dd; border-color:#dcc298; }
 .bag-grid small { display:block; font-size:10px; margin-top:2px; color:#93652e; }
+.bag-grid img { display:block; margin:auto; width:65%; height:54%; object-fit:contain; }
 .bag-pages { justify-content:center; }
 .kit-foot { margin-top:auto; border-top:1px solid #e6ebe2; padding-top:10px; min-height:40px; }
 .kit-foot span { flex:1; overflow-wrap:anywhere; }

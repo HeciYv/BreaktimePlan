@@ -139,7 +139,7 @@
 
     function render() {
       const s = state;
-      inventory.refresh(s.inventory, name(s.level), api.isConnected(), pending);
+      inventory.refresh(s.inventory, name(s.level), api.isConnected(), pending, s.level);
       const { rate, cost, major, ready, max, chance, trial, bolts, cap } = info(s);
       const connected = api.isConnected();
       const active = connected && s.lastAt > 0;
