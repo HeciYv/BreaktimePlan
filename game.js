@@ -71,6 +71,7 @@
       pendingIdleChests: integer(source.pendingIdleChests),
       chests: integer(source.chests) + integer(source.lotteryChests),
       lotteryTickets: integer(source.lotteryTickets),
+      drawMisses: Math.min(integer(source.drawMisses), config.draw.pity - 1),
       collections,
       completedRuns: integer(source.completedRuns),
       roundAwarded: source.roundAwarded === true && level === config.maxLevel,
@@ -171,12 +172,15 @@
       '<div class="help-odds">' + config.collectionTiers.map((tier) =>
         '<span>' + tier.tier + ' ' + percent(tier.weight / totalWeight * (1 - config.chestTicketChance)) + '</span>').join("") +
         '<span>抽奖券 ' + percent(config.chestTicketChance) + '</span></div>' +
-      '<p>金色藏品的宝箱概率为 0%。金色藏品仅能通过后续抽奖获得，抽奖玩法正在筹备。</p>' +
+      '<p>金色藏品仅可通过藏品抽奖获得。每次消耗 ' + config.draw.cost + ' 张券，最多 ' + config.draw.pity +
+      ' 抽必得金色。出金即重置保底，具体概率见抽奖弹窗。</p>' +
       '<p>普通藏品先判定品质，再按系列权重抽取。新系列首次获得后显示在书架。</p>' +
       '<p>小岛商店可出售重复藏品，也可用金币购买同一种宝箱。</p>' +
       '<p>每满级一次，勋章依次从白色升至蓝色、紫色、粉色、红色。完成红色后，下一次满级获得新白色勋章。</p>' +
       '<p>集齐一个系列的全部不同藏品，可获得同名系列勋章。金色珍藏始终显示在书架首位，其勋章按 25%、50%、75%、100% 升为铜色、银色、金色、钻石色。</p>' +
-      '<p>首次达到 5 级永久开放挂机。开启下一轮只重置等级，金币和挂机时间保留。</p>' +
+      '<p>首次达到 5 级永久开放挂机。开启下一轮只重置等级，金币和挂机时间保留。每轮升级费用增加首轮同等级费用的 ' +
+      config.upgradeIncreasePercent + '%，向上取整。</p>' +
+      '<p>「全部开启」会一次打开库存中的所有宝箱。待领取的挂机宝箱需先领取。</p>' +
       '<p>藏品首次获得时增加挂机产量，重复藏品只累计数量。</p>' +
       '<p>小岛按本机月份呈现春季、夏季、秋季和冬季氛围，同时继续跟随一天中的昼夜变化。</p>';
     const helpButton = byId("game-help-button");
@@ -211,11 +215,17 @@
       return drawSeriesCollection(odds[odds.length - 1]);
     }
 
-    function drawSeriesCollection(rarity) {
+    // 品质对应的系列及权重在载入时确定，批量开箱时重复使用。
+    const seriesPools = new Map(odds.map(rarity => {
       const candidates = config.collectionSeries.map((series) => ({
         weight: series.chestWeight,
         items: series.collections.filter((item) => item.id === rarity.id || item.chestRarity === rarity.id)
       })).filter((entry) => entry.weight > 0 && entry.items.length);
+      return [rarity.id, candidates];
+    }));
+
+    function drawSeriesCollection(rarity) {
+      const candidates = seriesPools.get(rarity.id);
       if (!candidates.length) return rarity;
       let roll = Math.random() * candidates.reduce((sum, entry) => sum + entry.weight, 0);
       const choice = candidates.find((entry) => (roll -= entry.weight) < 0) || candidates[candidates.length - 1];
@@ -232,6 +242,7 @@
     function renderCollections(s, playable) {
       byId("chest-count").textContent = s.chests.toLocaleString("zh-CN");
       byId("open-chest").disabled = !playable || s.chests < 1;
+      byId("open-all-chests").disabled = !playable || s.chests < 1;
       byId("collection-bonus").textContent = "+" + Math.round(collectionBonus(s) * 100) + "%";
       const key = allCollections.map((tier) => s.collections[tier.id]).join(",");
       if (collectionKey === key) return;
@@ -337,6 +348,69 @@
       return shopFeedback("已出售 " + amount + " 件「" + tier.name + "」，获得 " + amount * price + " " + unit);
     }
 
+    function duplicatesOf(s) {
+      return allCollections.filter(item => s.collections[item.id] > 1 && config.shop.sellPrices[item.tier] > 0);
+    }
+
+    const goldExchange = byId("sell-gold-as");
+    byId("sell-all").onclick = action(s => {
+      const items = duplicatesOf(s);
+      if (!items.length) return "";
+      let count = 0, coins = 0, tickets = 0;
+      for (const item of items) {
+        const n = s.collections[item.id] - 1;
+        count += n;
+        if (item.tier === "金色" && goldExchange.value === "tickets") tickets += n * config.shop.goldTicketPrice;
+        else coins += n * config.shop.sellPrices[item.tier];
+      }
+      const income = [coins && coins.toLocaleString("zh-CN") + " 金币", tickets && tickets.toLocaleString("zh-CN") + " 张抽奖券"].filter(Boolean).join(" 和 ");
+      if (!window.confirm("出售 " + items.length + " 种藏品共 " + count + " 件重复品，获得 " + income + "？每种保留 1 件，挂机加成不变。")) return "";
+      for (const item of items) s.collections[item.id] = 1;
+      s.coins += coins;
+      s.lotteryTickets += tickets;
+      return shopFeedback("已出售 " + count + " 件重复藏品，获得 " + income);
+    });
+
+    const bulkDialog = byId("bulk-dialog");
+    const quantity = byId("bulk-qty");
+    const slider = byId("bulk-range");
+    const maxChests = wallet => Math.floor(wallet / config.shop.chestPrice);
+    function renderPurchase(wallet) {
+      const max = maxChests(wallet);
+      const n = quantity.valueAsNumber;
+      const valid = Number.isSafeInteger(n) && n >= 1 && n <= max;
+      const total = n * config.shop.chestPrice;
+      quantity.max = max;
+      slider.max = Math.max(1, max);
+      slider.disabled = max <= 1;
+      slider.value = Number.isFinite(n) ? n : 1;
+      byId("bulk-plus").disabled = n >= max || max === 0;
+      byId("bulk-minus").disabled = !(n > 1);
+      byId("bulk-minimum").disabled = n === 1 || max === 0;
+      byId("bulk-maximum").disabled = n === max || max === 0;
+      byId("bulk-buy").disabled = !canPlay() || !valid;
+      setText("bulk-max", "最多 " + max.toLocaleString("zh-CN") + " 个");
+      setText("bulk-total", valid ? "合计 " + total.toLocaleString("zh-CN") + " 金币" : n > max ? "金币不足" : "请输入正整数");
+      setText("bulk-left", (valid ? "剩余 " : "持有 ") + (valid ? wallet - total : wallet).toLocaleString("zh-CN") + " 金币");
+    }
+    function changeQuantity(n) {
+      const wallet = walletAt(current(), Date.now());
+      quantity.value = Math.max(1, Math.min(maxChests(wallet), Math.floor(n)));
+      renderPurchase(wallet);
+    }
+    byId("shop-bulk").onclick = () => {
+      setText("bulk-price", "单价 " + config.shop.chestPrice + " 金币 / 个");
+      changeQuantity(1);
+      bulkDialog.showModal();
+    };
+    byId("bulk-close").onclick = () => bulkDialog.close();
+    byId("bulk-minimum").onclick = () => changeQuantity(1);
+    byId("bulk-maximum").onclick = () => changeQuantity(maxChests(walletAt(current(), Date.now())));
+    byId("bulk-plus").onclick = () => changeQuantity((quantity.valueAsNumber || 0) + 1);
+    byId("bulk-minus").onclick = () => changeQuantity(quantity.valueAsNumber - 1);
+    slider.oninput = () => changeQuantity(slider.valueAsNumber);
+    quantity.oninput = () => renderPurchase(walletAt(current(), Date.now()));
+
     function renderShop(s, playable, wallet) {
       setText("shop-coins", wallet.toLocaleString("zh-CN"));
       setText("shop-chest-count", s.chests.toLocaleString("zh-CN"));
@@ -344,7 +418,10 @@
       setText("lottery-ticket-count", s.lotteryTickets.toLocaleString("zh-CN"));
       setText("shop-buy", "购买宝箱 · " + config.shop.chestPrice + " 金币");
       byId("shop-buy").disabled = !playable || wallet < config.shop.chestPrice;
+      byId("shop-bulk").disabled = !playable || wallet < config.shop.chestPrice;
+      if (bulkDialog.open) renderPurchase(wallet);
       byId("shop-open").disabled = !playable || s.chests < 1;
+      byId("shop-open-all").disabled = !playable || s.chests < 1;
       const key = allCollections.map((tier) => s.collections[tier.id]).join(",") + ":" + playable;
       if (key === shopKey) return;
       shopKey = key;
@@ -352,7 +429,9 @@
       const scroll = list.parentElement;
       const scrollTop = scroll.scrollTop;
       list.replaceChildren();
-      const duplicates = allCollections.filter((tier) => s.collections[tier.id] > 1 && config.shop.sellPrices[tier.tier]);
+      const duplicates = duplicatesOf(s);
+      byId("sell-all").disabled = !playable || !duplicates.length;
+      goldExchange.hidden = !duplicates.some(item => item.tier === "金色");
       byId("shop-empty").hidden = duplicates.length > 0;
       duplicates.forEach((tier) => {
         const row = document.createElement("li");
@@ -499,6 +578,132 @@
       return api.isConnected() && !saveFailed;
     }
 
+    const drawDialog = byId("draw-dialog");
+    const track = byId("draw-track");
+    const drawStart = byId("draw-start");
+    const { cost, pity, rewards } = config.draw;
+    const pool = rewards.map(reward => ({
+      ...reward, items: reward.currency ? [reward] : allCollections.filter(item => item.tier === reward.name)
+    })).filter(group => group.items.length && group.weight > 0);
+    const total = pool.reduce((sum, group) => sum + group.weight, 0);
+    const gold = pool.find(group => group.name === "金色");
+    const pick = items => items[Math.floor(Math.random() * items.length)];
+    const prizeName = item => item.currency ? item.name + " × " + item.amount : item.name;
+    let spin = null, lastOwner = null, lastPrize = null;
+    let visibleItems = [];
+    for (const group of pool) {
+      const row = document.createElement("div");
+      const oddsLabel = document.createElement("b");
+      oddsLabel.textContent = percent(group.weight / total);
+      row.append(prizeName(group), oddsLabel);
+      byId("draw-odds").append(row);
+    }
+
+    function drawPrize(misses) {
+      if (misses >= pity - 1) return pick(gold.items);
+      let roll = Math.random() * total;
+      const group = pool.find(entry => (roll -= entry.weight) < 0) || pool[pool.length - 1];
+      return pick(group.items);
+    }
+
+    const currencyArt = {
+      coins: '<circle cx="50" cy="47" r="32" fill="#ffda79" stroke="#bc8029" stroke-width="4"/><circle cx="50" cy="47" r="24" fill="none" stroke="#fff1b2" stroke-width="3"/><path d="M50 30l6 11 12 2-9 9 2 12-11-6-11 6 2-12-9-9 12-2z" fill="#bd8024"/>',
+      lotteryTickets: '<g transform="rotate(-18 50 47)"><path d="M13 25h74v15a7 7 0 0 0 0 14v15H13V54a7 7 0 0 0 0-14z" fill="#a3d9bc" stroke="#387259" stroke-width="3"/><path d="M65 27v40" stroke="#387259" stroke-dasharray="4 3" stroke-width="3"/><path d="M40 32l5 10 11 2-8 7 2 10-10-5-10 5 2-10-8-7 11-2z" fill="#387259"/></g>'
+    };
+    // 每格的宽度与轨道元素相同，窗口缩放后仍能对齐中心线。
+    const position = i => "translateX(" + (-100 * i - 50) + "%)";
+    function fillTrack(steps, prize) {
+      const cells = document.createDocumentFragment();
+      const items = [];
+      for (let i = -5; i <= steps + 5; i++) {
+        // 延续上次停下时的画面。展示格不参与奖励判定。
+        let item = visibleItems[i + 5];
+        if (!steps) item = pick(pool[((i % pool.length) + pool.length) % pool.length].items);
+        else if (i === steps) item = prize;
+        else if (!item) item = drawPrize(0);
+        items.push(item);
+        const card = document.createElement("div");
+        card.className = "draw-item";
+        card.style.setProperty("--prize", item.color || (item.currency === "coins" ? "#ffe7ae" : "#caead5"));
+        card.style.setProperty("--edge", item.edge || (item.currency === "coins" ? "#cb9938" : "#6ca889"));
+        card.innerHTML = item.currency ? '<svg viewBox="0 0 100 94">' + currencyArt[item.currency] + '</svg>' : collectionArt(item, false);
+        card.append(prizeName(item));
+        cells.append(card);
+      }
+      track.replaceChildren(cells);
+      visibleItems = items.slice(-11);
+      track.style.transform = position(5);
+    }
+
+    function renderDraw(s) {
+      setText("lottery-description", "常驻开放 · 每次 " + cost + " 张券 · 最多 " + pity + " 抽必得金色藏品");
+      if (!drawDialog.open || spin) return;
+      if (lastOwner !== s) {
+        lastOwner = s;
+        lastPrize = null;
+        fillTrack(0, null);
+        setText("draw-result", "红线停在哪一格，就获得哪件奖励");
+      }
+      setText("draw-info", "金色基础概率 " + percent(gold.weight / total) + " · " +
+        (s.drawMisses === pity - 1 ? "下一抽必得金色" : "最多再抽 " + (pity - s.drawMisses) + " 次必得金色"));
+      byId("draw-progress").max = pity;
+      byId("draw-progress").value = s.drawMisses;
+      setText("draw-balance", s.lotteryTickets);
+      setText("draw-start", (lastPrize ? "再抽一次" : "开始抽奖") + " · " + cost + " 张");
+      drawStart.disabled = !canPlay() || saving || s.lotteryTickets < cost;
+      const hint = saveFailed ? "保存失败，请关闭弹窗后重试保存" :
+        !api.isConnected() ? "请先连接存档或开启手动存档" :
+        saving ? "正在保存…" : api.isManual() ? "手动存档，请在退出前导出 JSON" : "";
+      setText("draw-hint", [hint, s.lotteryTickets < cost ? "还差 " + (cost - s.lotteryTickets) + " 张券，可通过开箱获得" : ""]
+        .filter(Boolean).join(" · ") || "首次获得藏品可提升挂机产量，重复藏品可在商店出售");
+    }
+
+    byId("draw-open").onclick = () => {
+      drawDialog.showModal();
+      renderDraw(current());
+    };
+    byId("draw-close").onclick = () => drawDialog.close();
+    drawDialog.onclose = () => { if (spin) spin.finish(); };
+    drawStart.onclick = action(s => {
+      if (spin || saving || s.lotteryTickets < cost) return "";
+      const prize = drawPrize(s.drawMisses);
+      const steps = 29;
+      fillTrack(steps, prize);
+      const end = position(5 + steps);
+      spin = track.animate([{ transform: position(5) }, { transform: end }], {
+        duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3900,
+        easing: "cubic-bezier(.15,.65,.15,1)"
+      });
+      drawStart.disabled = true;
+      setText("draw-start", "抽奖中…");
+      setText("draw-result", "正在抽取奖励…");
+      setText("draw-hint", "关闭弹窗可跳过动画");
+      // 与现有 action 一起结算并保存，动画完成只负责展示结果。
+      s.lotteryTickets -= cost;
+      setText("draw-balance", s.lotteryTickets);
+      const guaranteed = s.drawMisses === pity - 1;
+      s.drawMisses = prize.tier === "金色" ? 0 : s.drawMisses + 1;
+      let message;
+      if (prize.currency) {
+        s[prize.currency] += prize.amount;
+        message = "获得" + prizeName(prize);
+      } else {
+        const count = ++s.collections[prize.id];
+        message = (guaranteed ? "保底 · " : "") + prize.tier + (count === 1 ? "新藏品" : "重复藏品") +
+          "「" + prize.name + "」 · " + (count === 1 ? "挂机产量 +" + percent(prize.bonus) : "现有 " + count + " 件");
+      }
+      spin.onfinish = () => {
+        track.style.transform = end;
+        track.children[5 + steps].classList.add("winner");
+        lastPrize = prize;
+        spin = null;
+        setText("draw-result", message);
+        setText("collection-feedback", message);
+        renderDraw(current());
+      };
+      return message;
+    });
+
     function renderCabinet(s) {
       const key = s.completedRuns + "|" + s.goldMedalTier + "|" + s.seriesMedals.join(",") + "|" + allCollections.map((item) => s.collections[item.id]).join(",");
       if (cabinetKey === key) return;
@@ -586,7 +791,7 @@
       const unlocked = s.idleUnlocked;
       const maxed = s.level >= config.maxLevel;
       const running = s.idleStatus === "running";
-      const cost = maxed ? 0 : config.upgradeCost(s.level);
+      const cost = maxed ? 0 : config.upgradeCost(s.level, s.completedRuns);
       const baseRate = config.coinsPerMinute(s.level, unlocked);
       const bonus = collectionBonus(s);
       const bonusRate = baseRate * bonus;
@@ -619,9 +824,10 @@
       byId("game-upgrade").hidden = maxed;
       byId("game-upgrade").disabled = !playable || wallet < cost;
       setText("game-upgrade", "升级小岛 · " + cost + " 金币");
-      setText("game-upgrade-hint", maxed ? "本轮已满级，可以开启下一轮"
-        : wallet >= cost ? "金币足够，可以升级"
-        : "升级还差 " + (cost - wallet) + " 枚金币");
+      const increase = s.completedRuns * config.upgradeIncreasePercent;
+      setText("game-upgrade-hint", maxed ? "本轮已满级 · 下一轮升级费用比首轮高 " + increase + "%"
+        : (wallet >= cost ? "金币足够，可以升级" : "升级还差 " + (cost - wallet) + " 枚金币") +
+          (increase ? " · 本轮费用比首轮高 " + increase + "%（向上取整）" : ""));
       byId("game-next").hidden = !maxed;
       byId("game-next").disabled = !playable;
       byId("game-retry").hidden = !saveFailed;
@@ -632,6 +838,7 @@
       renderCabinet(s);
       renderCollections(s, playable);
       renderShop(s, playable, wallet);
+      renderDraw(s);
     }
 
     function refresh() {
@@ -692,36 +899,60 @@
       }
       return "采集到 " + config.manualCoins + " 枚金币，已放入钱包";
     }));
-    const openUnifiedChest = action((s) => {
+    function openChests(s, all) {
       if (s.chests < 1) return "";
-      const reward = drawChestReward();
-      s.chests -= 1;
-      let message;
-      if (reward.type === "ticket") {
-        s.lotteryTickets += 1;
-        message = "开启宝箱，获得 1 张抽奖券";
-      } else {
-        const tier = reward.tier;
-        const newlyDiscovered = config.collectionSeries.find((series) =>
-          !series.alwaysVisible && series.collections.includes(tier) && !seriesStats(s, series).owned);
-        s.collections[tier.id] += 1;
-        message = "获得" + tier.tier + "藏品「" + tier.name + "」" +
-          (s.collections[tier.id] === 1 ? "，挂机加成已生效" : "，已累计数量");
-        if (newlyDiscovered) message += "，已解锁「" + newlyDiscovered.name + "」系列";
+      const count = all ? s.chests : 1;
+      const locked = config.collectionSeries.filter(series => !series.alwaysVisible && !seriesStats(s, series).owned);
+      const drops = new Map();
+      let tickets = 0;
+      for (let i = 0; i < count; i++) {
+        const reward = drawChestReward();
+        if (reward.type === "ticket") tickets++;
+        else drops.set(reward.tier, (drops.get(reward.tier) || 0) + 1);
       }
+      s.chests -= count;
+      s.lotteryTickets += tickets;
+      const fresh = [];
+      for (const [item, quantity] of drops) {
+        if (!s.collections[item.id]) fresh.push(item.name);
+        s.collections[item.id] += quantity;
+      }
+      const unlocked = locked.filter(series => seriesStats(s, series).owned).map(series => series.name);
+      let message;
+      if (count === 1) {
+        const item = drops.keys().next().value;
+        message = tickets ? "开启宝箱，获得 1 张抽奖券"
+          : "获得" + item.tier + "藏品「" + item.name + "」" + (fresh.length ? "，挂机加成已生效" : "，已累计数量");
+      } else {
+        message = "已开启 " + count + " 个宝箱 · 藏品 " + (count - tickets) + " 件 · 抽奖券 " + tickets + " 张";
+        if (fresh.length) message += " · 新藏品 " + fresh.length + " 种";
+      }
+      if (unlocked.length) message += " · 解锁系列「" + unlocked.join("」「") + "」";
       byId("collection-feedback").textContent = message;
       shopFeedback(message);
       return message;
-    });
+    }
+    const openUnifiedChest = action(s => openChests(s, false));
+    const openAllChests = action(s => openChests(s, true));
     byId("open-chest").addEventListener("click", openUnifiedChest);
     byId("shop-open").addEventListener("click", openUnifiedChest);
-    byId("shop-buy").addEventListener("click", action((s) => {
-      const price = config.shop.chestPrice;
-      if (s.coins < price) return "";
-      s.coins -= price;
-      s.chests += 1;
-      return shopFeedback("已购买 1 个宝箱，已加入共同库存");
-    }));
+    byId("open-all-chests").addEventListener("click", openAllChests);
+    byId("shop-open-all").addEventListener("click", openAllChests);
+    function buyChests(s, count) {
+      if (!Number.isSafeInteger(count) || count < 1 || count > maxChests(s.coins)) return "";
+      const total = count * config.shop.chestPrice;
+      s.coins -= total;
+      s.chests += count;
+      return shopFeedback("已花费 " + total + " 金币购买 " + count + " 个宝箱，已加入共同库存");
+    }
+    byId("shop-buy").onclick = action(s => buyChests(s, 1));
+    byId("bulk-buy").onclick = action(s => {
+      if (!bulkDialog.open) return "";
+      const message = buyChests(s, quantity.valueAsNumber);
+      if (message) bulkDialog.close();
+      else renderPurchase(s.coins);
+      return message;
+    });
     byId("game-claim").addEventListener("click", action((s) => {
       const amount = s.pendingIdleChests;
       if (!amount) return "";
@@ -736,7 +967,7 @@
     }));
     byId("game-upgrade").addEventListener("click", action((s, now) => {
       if (s.level >= config.maxLevel) return "";
-      const cost = config.upgradeCost(s.level);
+      const cost = config.upgradeCost(s.level, s.completedRuns);
       if (s.coins < cost) return "";
       s.coins -= cost;
       s.level += 1;

@@ -286,7 +286,10 @@
         <section class="collection-cabinet" aria-labelledby="collection-title">
           <div class="collection-heading">
             <div><p class="eyebrow">ISLAND COLLECTION</p><h2 id="collection-title">藏品书架</h2><p>点击系列卡片查看藏品。当前挂机加成 <strong id="collection-bonus">+0%</strong></p></div>
-            <div class="chest-control"><span>宝箱 <strong id="chest-count">0</strong> 个</span><button id="open-chest" type="button">开启宝箱</button></div>
+            <div class="chest-control"><span>宝箱 <strong id="chest-count">0</strong> 个</span>
+              <button id="open-chest" type="button">开启宝箱</button>
+              <button id="open-all-chests" type="button">全部开启</button>
+            </div>
           </div>
           <div class="series-shelf" id="series-shelf"></div>
           <dialog class="series-dialog" id="series-dialog" aria-labelledby="series-detail-title">
@@ -300,9 +303,30 @@
           </dialog>
           <p class="collection-feedback" id="collection-feedback" role="status">手动采集有机会获得宝箱，满级必得一个。</p>
         </section>
-        <section class="lottery-placeholder" aria-labelledby="lottery-title">
-          <div><p class="eyebrow">FUTURE DRAW</p><h2 id="lottery-title">藏品抽奖</h2><p>抽奖券可通过开启宝箱获得，金色藏品将在后续抽奖中开放。</p></div>
-          <span>开发中 · 抽奖券 <b id="lottery-ticket-count">0</b> 张</span>
+        <section class="lottery-panel" aria-labelledby="lottery-title">
+          <div><p class="eyebrow">ISLAND DRAW</p><h2 id="lottery-title">藏品抽奖</h2><p id="lottery-description"></p></div>
+          <div class="draw-actions"><span>抽奖券 <b id="lottery-ticket-count">0</b> 张</span>
+            <button type="button" class="draw-button" id="draw-open">进入抽奖</button>
+          </div>
+          <dialog id="draw-dialog" aria-labelledby="draw-title" aria-describedby="draw-info">
+            <button type="button" id="draw-close" aria-label="关闭抽奖" autofocus>×</button>
+            <p class="eyebrow">ISLAND DRAW</p>
+            <h3 id="draw-title">藏品抽奖</h3>
+            <p id="draw-info"></p>
+            <progress id="draw-progress" aria-label="金色保底进度"></progress>
+            <div class="draw-reel" aria-hidden="true">
+              <div class="draw-window"><div id="draw-track"></div></div>
+              <div class="draw-needle"></div>
+            </div>
+            <div id="draw-result" role="status"></div>
+            <div class="draw-actions"><span>持有 <b id="draw-balance">0</b> 张抽奖券</span>
+              <button type="button" id="draw-start" class="draw-button"></button>
+            </div>
+            <p id="draw-hint" role="status"></p>
+            <details class="draw-rules"><summary>奖池与概率</summary><div id="draw-odds"></div>
+              <p>同品质藏品等概率，可重复获得。抽中任意金色后保底重置，进度随存档保留。滚动顺序仅作展示。</p>
+            </details>
+          </dialog>
         </section>
         <section class="island-shop" aria-labelledby="shop-title">
           <div class="shop-heading">
@@ -311,7 +335,16 @@
           </div>
           <div class="shop-layout">
             <div class="shop-panel">
-              <h3>出售多余藏品</h3>
+              <div class="sell-header">
+                <h3>出售多余藏品</h3>
+                <div class="shop-actions">
+                  <select id="sell-gold-as" aria-label="批量出售金色藏品的兑换方式" hidden>
+                    <option value="coins">金色换金币</option>
+                    <option value="tickets">金色换抽奖券</option>
+                  </select>
+                  <button type="button" id="sell-all">一键出售全部多余藏品</button>
+                </div>
+              </div>
               <p>每种藏品保留 1 件，挂机加成继续生效。</p>
               <div class="shop-sell-scroll" tabindex="0" role="region" aria-label="可出售的重复藏品列表">
                 <ul class="shop-sell-list" id="shop-sell-list"></ul>
@@ -322,10 +355,52 @@
               <h3>购买宝箱</h3>
               <p>购买的宝箱与采集、挂机获得的宝箱共用库存。开启可获得藏品或抽奖券。</p>
               <div class="shop-inventory"><span>宝箱 <strong id="shop-chest-count">0</strong></span><span>抽奖券 <strong id="shop-ticket-count">0</strong></span></div>
-              <div class="shop-actions"><button type="button" id="shop-buy">购买宝箱</button><button type="button" id="shop-open">开启宝箱</button></div>
+              <div class="shop-actions">
+                <button type="button" id="shop-buy">购买宝箱</button>
+                <button type="button" id="shop-bulk">批量购买</button>
+                <button type="button" id="shop-open">开启宝箱</button>
+                <button type="button" id="shop-open-all">全部开启</button>
+              </div>
             </div>
           </div>
           <p class="shop-feedback" id="shop-feedback" role="status"></p>
+          <dialog id="bulk-dialog" aria-labelledby="bulk-title">
+            <div class="bulk-intro">
+              <svg viewBox="0 0 112 100" aria-hidden="true">
+                <ellipse cx="56" cy="88" rx="49" ry="7" fill="#d6b977" opacity=".32"/>
+                <g stroke="#774421" stroke-width="2.5" stroke-linejoin="round">
+                  <path fill="#b86932" d="M12 46h88v34q0 6-6 6H18q-6 0-6-6z"/>
+                  <path fill="#db8842" d="M10 45V32q0-17 18-17h56q18 0 18 17v13z"/>
+                  <path d="M12 66h88M12 30h88" fill="none" opacity=".52"/>
+                  <path fill="#f3bf55" d="M20 16h10v70H20zM82 16h10v70H82z"/>
+                  <rect x="8" y="40" width="96" height="11" rx="3" fill="#ffdb74"/>
+                  <path fill="#ffe491" d="M44 37h24v19l-12 7-12-7z"/>
+                  <path d="M56 48v6" stroke-width="4" stroke-linecap="round"/>
+                  <circle cx="56" cy="46" r="3" fill="#774421"/>
+                </g>
+                <path fill="#fff9d6" d="M15 3l3 8 8 3-8 3-3 8-3-8-8-3 8-3zm83 11 2 5 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+              </svg>
+              <div><p class="eyebrow">ISLAND SHOP</p><h3 id="bulk-title">批量购买宝箱</h3>
+                <p>每个宝箱可开出一件普通藏品或一张抽奖券。购买后加入宝箱库存。</p>
+                <strong id="bulk-price"></strong>
+              </div>
+            </div>
+            <label class="bulk-count">数量 <input id="bulk-qty" type="number" inputmode="numeric" min="1" step="1" required> 个</label>
+            <div class="bulk-slider">
+              <button type="button" id="bulk-minimum">最小</button>
+              <button type="button" id="bulk-minus" aria-label="减少一个宝箱">−</button>
+              <input type="range" id="bulk-range" min="1" step="1" aria-label="购买数量">
+              <button type="button" id="bulk-plus" aria-label="增加一个宝箱">+</button>
+              <button type="button" id="bulk-maximum">最大</button>
+            </div>
+            <div class="bulk-summary" aria-live="polite">
+              <span id="bulk-max"></span><strong id="bulk-total"></strong><span id="bulk-left"></span>
+            </div>
+            <div class="bulk-footer">
+              <button type="button" id="bulk-close">关闭</button>
+              <button type="button" id="bulk-buy">购买</button>
+            </div>
+          </dialog>
         </section>
         <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>游戏进度保存在项目数据文件</span></footer>
       </section>

@@ -205,11 +205,13 @@ h1, h2, p { margin-top: 0; }
 .game-help-tip strong { color: #365b41; font-size: 14px; }.game-help-tip p { margin: 8px 0 0; }
 .help-odds { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 6px; color: #687e68; font-size: 11px; }
 .collection-cabinet { margin-top: 20px; padding: 18px; border: 1px solid #d9e2d3; border-radius: 17px; background: linear-gradient(145deg, #f4f7ed, #e7eee0); box-shadow: var(--shadow); }
-.collection-heading, .lottery-placeholder { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.collection-heading h2, .lottery-placeholder h2 { margin: 0; color: #405c46; font-size: 19px; }
-.collection-heading p:last-child, .lottery-placeholder p:last-child { margin: 5px 0 0; color: #738672; font-size: 11px; }
+.collection-heading, .lottery-panel { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.collection-heading h2, .lottery-panel h2 { margin: 0; color: #405c46; font-size: 19px; }
+.collection-heading p:last-child, #lottery-description { margin: 5px 0 0; color: #738672; font-size: 11px; }
 .collection-heading p strong { color: #47774e; }
-.chest-control { display: flex; align-items: center; gap: 10px; white-space: nowrap; color: #61775e; font-size: 12px; }
+.chest-control { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; white-space: nowrap; color: #61775e; font-size: 12px; }
+.chest-control #open-all-chests:enabled, #shop-open-all:enabled { border-color: #d3b674; background: #fff2cd; color: #785619; font-weight: 600; }
+.chest-control #open-all-chests:hover:enabled, #shop-open-all:hover:enabled { background: #f7e3a9; }
 .chest-control button { padding: 9px 13px; border: 1px solid #66896a; border-radius: 9px; background: #608468; color: white; cursor: pointer; font-size: 11px; }
 .chest-control button:disabled { border-color: #dce4d8; background: #edf1e9; color: #94a090; cursor: not-allowed; }
 .collection-feedback { margin: 10px 0 0; color: #677e66; font-size: 11px; }
@@ -239,8 +241,43 @@ h1, h2, p { margin-top: 0; }
   .series-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 10px 9px; gap: 10px; }
   .series-card { min-height: 145px; }.series-dialog { padding: 14px; }
 }
-.lottery-placeholder { margin-top: 14px; padding: 16px 18px; border: 1px dashed #d7cc9f; border-radius: 15px; background: #f7f1dd; }
-.lottery-placeholder span { padding: 6px 10px; border-radius: 15px; background: #eee2b9; color: #8a7133; font-size: 11px; }
+.lottery-panel { flex-wrap: wrap; margin-top: 14px; padding: 18px; border: 1px solid #e2d4a9; border-radius: 16px; background: linear-gradient(115deg,#fffdf4,#f5ecd0); }
+.lottery-panel .eyebrow { color: #997336; }
+.draw-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #6d572e; }
+.draw-actions b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.draw-button { border: 0; border-radius: 11px; padding: 0 21px; min-height: 43px; background: #40664e; color: white; font-weight: 600; cursor: pointer; }
+.draw-button:hover:enabled { background: #30553e; }
+.draw-button:disabled { background: #e1e5da; color: #647161; cursor: default; }
+#draw-dialog { width: min(820px,95vw); max-width: 95vw; max-height: 94vh; border: 1px solid #eadab3; border-radius: 22px; padding: 28px 0 18px; text-align: center; color: #405c46; background: radial-gradient(ellipse at top,#fff0c8,transparent 60%),#fffdf6; box-shadow: 0 24px 80px #17241655; }
+#draw-dialog::backdrop { background: #1c3029a6; }
+#draw-close { position: absolute; top: 10px; right: 10px; background: transparent; border: 0; font-size: 25px; width: 40px; height: 40px; cursor: pointer; }
+#draw-title { margin: 0; font-size: 25px; letter-spacing: .1em; }
+#draw-info, #draw-hint { margin: 9px 16px 0; color: #726548; font-size: 12px; line-height: 1.6; }
+.draw-reel { --step: clamp(90px,14vw,112px); position: relative; margin: 27px 0; }
+.draw-window { overflow: hidden; padding: 15px 0; background: #ede3c7; border-block: 1px solid #dfcea4; box-shadow: inset 0 4px 12px #80532014; }
+.draw-window::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,#ede3c7e6,transparent 12% 88%,#ede3c7e6); }
+#draw-track { display: flex; margin-left: 50%; width: var(--step); }
+.draw-item { flex: 0 0 calc(100% - 10px); margin-inline: 5px; padding: 12px 0; border: 1px solid #dfbd63; border-radius: 12px; color: #74521d; background: linear-gradient(145deg,#fffbed,#f7db8c); font-size: 12px; font-weight: 600; }
+.draw-item svg { display: block; margin: 0 auto 6px; width: 68%; }
+.draw-item { background: linear-gradient(145deg,#fffefa,var(--prize)); border-color: var(--edge); color: #493e2a; }
+.draw-item.winner { box-shadow: 0 0 0 3px var(--edge),0 0 16px #d7992f99; }
+#draw-progress { display: block; margin: 8px auto 0; width: min(240px,70%); height: 6px; accent-color: #b5842d; }
+.draw-rules { margin: 12px auto 0; max-width: 520px; padding: 0 14px; color: #715b38; font-size: 12px; }
+.draw-rules summary { cursor: pointer; }
+#draw-odds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 16px; margin-top: 10px; }
+#draw-odds div { display: flex; justify-content: space-between; border-bottom: 1px solid #ede4cf; padding: 4px 0; }
+.draw-rules p { line-height: 1.6; }
+.draw-needle { position: absolute; top: -10px; bottom: -10px; left: calc(50% - 1px); width: 2px; background: #be4939c9; pointer-events: none; }
+.draw-needle::before,.draw-needle::after { content: ""; position: absolute; left: -7px; border-inline: 8px solid transparent; }
+.draw-needle::before { top: 0; border-top: 11px solid #be4939; }
+.draw-needle::after { bottom: 0; border-bottom: 11px solid #be4939; }
+#draw-result { font-size: 15px; font-weight: 600; margin: 0 12px 18px; color: #83541e; }
+#draw-dialog .draw-actions { padding: 0 8px; }
+@media (max-width: 480px) {
+  .draw-button { padding: 0 13px; }
+  .draw-actions { gap: 9px; }
+  .lottery-panel > .draw-actions { width: 100%; justify-content: space-between; }
+}
 .island-shop { margin-top: 16px; padding: 20px; border: 1px solid #d8e3d3; border-radius: 17px; background: linear-gradient(145deg, #f7f9ef, #e8efe2); box-shadow: var(--shadow); }
 .shop-heading, .shop-sell-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .shop-heading { margin-bottom: 14px; }
@@ -265,6 +302,35 @@ h1, h2, p { margin-top: 0; }
 .shop-actions button:disabled { border-color: #e1e6dc; background: #f1f3ed; color: #96a092; cursor: not-allowed; }
 .shop-empty, .shop-feedback { margin: 10px 0 0; color: #687b69; font-size: 12px; }
 .shop-empty[hidden] { display: none; }
+.sell-header, .bulk-intro, .bulk-slider, .bulk-footer, .bulk-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sell-header, .bulk-summary { flex-wrap: wrap; }
+#sell-gold-as { font: inherit; font-size: 12px; color: #775721; background: #fff5da; border: 1px solid #decb93; border-radius: 8px; padding: 5px; }
+#sell-all:enabled, #shop-bulk:enabled, #bulk-buy:enabled { background: #537957; border-color: #537957; color: white; }
+#sell-all:hover:enabled, #shop-bulk:hover:enabled, #bulk-buy:hover:enabled { background: #3c6145; }
+#bulk-dialog { width: min(510px,94vw); max-width: 94vw; max-height: 94vh; padding: clamp(16px,4vw,30px); border-radius: 20px; border: 1px solid #dedfc9; color: #365940; background: linear-gradient(150deg,#fffaf0,#fffefa 55%,#f2f7ed); box-shadow: 0 18px 65px #18291855; }
+#bulk-dialog::backdrop { background: #21352999; }
+.bulk-intro { gap: 20px; }
+.bulk-intro svg { width: 24%; flex: none; background: #f8edce; border-radius: 16px; padding: 6px; }
+#bulk-title { font-size: 21px; margin: 0; }
+.bulk-intro p:not(.eyebrow) { margin: 6px 0; font-size: 13px; color: #647561; line-height: 1.6; }
+#bulk-price { font-size: 13px; color: #946623; }
+.bulk-count { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 24px 0 10px; font-size: 14px; }
+#bulk-qty { width: 108px; padding: 7px 2px; border: 1px solid #cedbc7; border-radius: 9px; background: white; color: inherit; font-size: 19px; font-weight: 600; text-align: center; appearance: textfield; }
+#bulk-qty::-webkit-inner-spin-button { appearance: none; }
+#bulk-range { min-width: 0; flex: 1; height: 38px; accent-color: #547a57; cursor: pointer; }
+#bulk-dialog button { cursor: pointer; border-radius: 11px; background: #edf4e9; border: 1px solid #d5e1cd; min-height: 42px; }
+#bulk-dialog button:disabled { cursor: default; background: #eef0ea; color: #9ca994; }
+.bulk-slider { gap: clamp(4px, 1.6vw, 10px); }
+.bulk-slider button { flex: 0 0 clamp(36px, 10vw, 42px); padding: 0; font-size: 23px; }
+#bulk-minimum, #bulk-maximum { flex-basis: clamp(43px, 12vw, 54px); font-size: 13px; }
+.bulk-summary { padding: 12px; margin: 14px 0 22px; background: #f1f5eb; border-radius: 10px; font-size: 12px; color: #62775d; gap: 6px; overflow-wrap: anywhere; }
+#bulk-total { color: #825726; font-size: 14px; }
+.bulk-footer button { width: 41%; font-size: 14px; font-weight: 600; }
+@media (max-width: 480px) {
+  .bulk-intro { gap: 12px; }
+  .bulk-summary { justify-content: center; gap: 6px 12px; }
+  #bulk-total { order: -1; width: 100%; text-align: center; }
+}
 @media (max-width: 760px) {
   .shop-layout { grid-template-columns: 1fr; }.shop-heading { align-items: flex-start; flex-direction: column; }
   .shop-sell-row { align-items: flex-start; flex-direction: column; }.island-shop { padding: 13px; }

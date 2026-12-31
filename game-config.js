@@ -9,6 +9,20 @@
     idleChestIntervalSeconds: 1 * 60,
     idleChestChance: 0.45,
     chestTicketChance: 0.05,
+    // 常驻抽奖独立于宝箱。先按权重选择奖项，同品质藏品等概率。
+    draw: {
+      cost: 100, pity: 180,
+      rewards: [
+        { name: "金色", weight: 0.5 },
+        { name: "红色", weight: 2 },
+        { name: "粉色", weight: 5.5 },
+        { name: "紫色", weight: 10 },
+        { name: "蓝色", weight: 15 },
+        { name: "白色", weight: 23 },
+        { name: "金币", weight: 26, currency: "coins", amount: 20 },
+        { name: "抽奖券", weight: 18, currency: "lotteryTickets", amount: 5 }
+      ]
+    },
     shop: {
       chestPrice: 100,
       goldTicketPrice: 3,
@@ -63,11 +77,13 @@
       { name: "粉色", fill: "#e6a0bd", edge: "#b86b91", light: "#ffe0ec" },
       { name: "红色", fill: "#d77569", edge: "#a74740", light: "#ffd1c2" }
     ],
-    upgradeCost(level) {
+    // 每轮增加首轮基础费用的百分比，不复利。
+    upgradeIncreasePercent: 10,
+    upgradeCost(level, completedRuns = 0) {
       const early = [3, 5, 7, 10];
-      if (level < 5) return early[level - 1];
       const step = level - 5;
-      return Math.ceil(10 + 2 * step + 0.16 * step * step);
+      const base = level < 5 ? early[level - 1] : Math.ceil(10 + 2 * step + 0.16 * step * step);
+      return Math.ceil(base * (100 + completedRuns * config.upgradeIncreasePercent) / 100);
     },
     coinsPerMinute(level, idleUnlocked = false) {
       return level < 5 ? (idleUnlocked ? 1 : 0) : 1 + 0.5 * (level - 5);

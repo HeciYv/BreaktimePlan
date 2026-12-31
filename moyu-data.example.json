@@ -23,6 +23,7 @@
     "completedRuns": 0,
     "chests": 0,
     "lotteryTickets": 0,
+    "drawMisses": 0,
     "collections": {},
     "seriesMedals": [],
     "goldMedalTier": 0,
