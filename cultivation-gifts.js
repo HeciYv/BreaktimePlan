@@ -7,7 +7,7 @@
       minLevel: 1,
       rewards: [
         { itemId: 400001, quantity: 1 },
-        { itemId: 400002, quantity: 1 },
+        { itemId: 100001, quantity: 1 },
       ]
     },
   ];
