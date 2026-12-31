@@ -4,6 +4,12 @@
   display: flex; align-items: center; gap: 8px; color: #60796c; font-size: 12px;
 }
 .kit-head { min-height: 30px; }
+.dao-kit .bag-tools { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:5px; }
+.dao-kit .bag-tools button { padding:6px 0; white-space:nowrap; }
+@media (max-width: 520px), (min-width: 801px) and (max-width: 960px) {
+  .dao-kit .bag-tools { grid-template-columns:repeat(6,minmax(0,1fr)); }
+  .bag-tools button:not([data-slot]) { grid-column:span 2; }
+}
 .kit-head h2 { margin-right: auto; }
 .dao-kit button {
   cursor: pointer; padding: 6px 13px; background: #f2f5ed; border: 1px solid #dce6db;
@@ -17,7 +23,9 @@
   background: #315d52; color: white; border-color: #315d52;
 }
 .kit-portrait {
-  border-radius: 14px; display: grid; position: relative; flex: 1;
+  /* 人物和装备位不随下方套装说明或右侧仓库高度伸缩。 */
+  border-radius: 14px; display: grid; position: relative;
+  flex: none; height: clamp(264px, 25vw, 342px);
   grid-template-columns: clamp(66px,7vw,88px) 1fr clamp(66px,7vw,88px);
   grid-template-rows: repeat(3,1fr); padding: 12px 5%; gap: 10px;
   background: url("assets/cultivator.svg") center / auto 100% no-repeat,
@@ -48,7 +56,7 @@
 .dao-kit .bag-grid button { padding:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; background:#fff4dd; border-color:#dcc298; }
 .bag-grid small { display:block; font-size:10px; margin-top:2px; color:#93652e; }
 .bag-grid img { display:block; margin:auto; width:65%; height:54%; object-fit:contain; }
-.kit-slot img { width: 55%; max-width: 42px; }
+.kit-slot img { width: 55%; max-width: 42px; aspect-ratio: 1; }
 .dao-kit [data-quality="普通"] { --edge:#a1b1aa; --paper:#f6f8f6; }
 .dao-kit [data-quality="精良"] { --edge:#659a74; --paper:#e8f4e5; }
 .dao-kit [data-quality="稀有"] { --edge:#5193cc; --paper:#e1f1ff; }
@@ -61,7 +69,10 @@
 .dao-kit .bag-grid button[aria-pressed=true] { outline:2px solid #28594d; outline-offset:1px; }
 .bag-grid button[data-quality] small { color:#41625b; }
 .dao-kit #kit-claim:enabled { background:#315d52; color:white; }
-.kit-bonus { font-size:12px; line-height:1.8; background:#edf3ea; padding:9px 12px; border-radius:10px; }
+.kit-bonus {
+  font-size:12px; line-height:1.8; background:#edf3ea; padding:9px 12px; border-radius:10px;
+  height:105px; overflow-y:auto; scrollbar-gutter:stable;
+}
 .kit-bonus .kit-future { color:#83633e; }
 .kit-book { padding:16px 22px; background:#fffef8; color:#315d52; border:1px solid #dee6db; border-radius:16px; font-size:13px; margin-bottom:18px; }
 .kit-book summary { cursor:pointer; font-weight:700; }
@@ -79,13 +90,16 @@
   .dao-kit .bag-grid button[data-quality] small { margin:0; font-size:9px; }
 }
 .bag-pages { justify-content:center; }
-.kit-foot { margin-top:auto; border-top:1px solid #e6ebe2; padding-top:10px; min-height:40px; }
+.kit-foot { margin-top:auto; border-top:1px solid #e6ebe2; padding-top:10px; min-height:45px; }
+.kit-foot button { flex:none; }
 .kit-foot span { flex:1; overflow-wrap:anywhere; }
 @media(max-width:800px) {
   .kit-portrait { min-height:330px; }
   .dao-kit .bag-grid { gap:5px; }
 }
 @media(max-width:480px) {
+  .kit-bonus { height:148px; }
+  .kit-foot { min-height:62px; }
   .kit-portrait { grid-template-columns:56px 1fr 56px; padding:10px; min-height:264px; }
   #kit-realm { font-size:12px; padding:5px 7px; }
   .dao-kit .bag-grid { gap:3px; }

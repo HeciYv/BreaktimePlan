@@ -64,7 +64,16 @@
   function mount(root, commit) {
     const get = selector => root.querySelector(selector);
     const grid = get(".bag-grid");
-    const filters = root.querySelectorAll("[data-kind]");
+    const tools = get(".bag-tools");
+    for (const [key, label] of slots) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.kind = "gear";
+      button.dataset.slot = key;
+      button.textContent = label;
+      tools.append(button);
+    }
+    const filters = tools.querySelectorAll("[data-kind]");
     let data, kind, slot, selected, page, connected, pending, message, level, started;
     const isGear = item => Object.hasOwn(names, info(item).slot);
     const describe = item => {
@@ -157,7 +166,7 @@
       return button;
     });
 
-    filters.forEach(b => b.onclick = () => browse(b.dataset.kind));
+    filters.forEach(b => b.onclick = () => browse(b.dataset.kind, b.dataset.slot));
     get("#bag-prev").onclick = () => changePage(-1);
     get("#bag-next").onclick = () => changePage(1);
     function changePage(step) {
@@ -221,11 +230,16 @@
         const [key, label] = slots[i];
         button.setAttribute("aria-pressed", String(slot === key));
         button.classList.toggle("filled", !!worn[key]);
-        button.querySelector("img")?.remove();
+        const icon = button.querySelector("img");
         const part = gear.detail(worn[key]);
         button.dataset.quality = part?.quality || "";
         button.querySelector("svg").style.display = part ? "none" : "";
-        if (part) button.insertBefore(imageFor(part.def), button.lastElementChild);
+        if (!part) icon?.remove();
+        else if (!icon) button.insertBefore(imageFor(part.def), button.lastElementChild);
+        else if (icon.getAttribute("src") !== part.def.icon) {
+          icon.alt = part.def.name;
+          icon.src = part.def.icon;
+        }
         button.lastElementChild.textContent = worn[key] ? info(worn[key]).name : label;
         button.title = label + " · " + (worn[key] ? describe(worn[key]) : "未穿戴");
         button.setAttribute("aria-label", button.title);
@@ -235,8 +249,8 @@
       get("#kit-remove").hidden = !worn[slot];
       get("#kit-remove").disabled = locked;
       get("#bag-sort").disabled = locked || bag.length < 2;
-      filters.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.kind === kind)));
-      get("#bag-slot").textContent = slot ? "仅看" + names[slot] : "";
+      filters.forEach(b => b.setAttribute("aria-pressed",
+        String(b.dataset.kind === kind && (b.dataset.slot || "") === slot)));
       get(".bag-pages").hidden = pages === 1;
       get("#bag-page").textContent = (page + 1) + " / " + pages;
       get("#bag-prev").disabled = page === 0;
