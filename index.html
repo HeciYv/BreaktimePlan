@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="cultivation.css">
   <link rel="stylesheet" href="cultivation-inventory.css">
   <script defer src="cultivation-gear.js"></script>
+  <script defer src="cultivation-gifts.js"></script>
   <script defer src="cultivation-items.js"></script>
   <script defer src="cultivation-inventory.js"></script>
   <script defer src="cultivation.js"></script>
@@ -463,24 +464,24 @@
           </section>
           <section aria-labelledby="bag-title">
             <div class="kit-head"><h2 id="bag-title">仓库</h2><span id="bag-count"></span>
-              <button id="kit-claim" type="button">领取装备</button>
+              <button type="button" disabled title="合成功能暂未开放">合成</button>
               <button id="bag-sort" type="button">整理</button>
             </div>
             <div class="bag-tools" role="group" aria-label="仓库分类">
               <button type="button" data-kind="all">全部</button>
-              <button type="button" data-kind="gear">装备</button>
+              <button type="button" data-kind="manual">功法</button>
               <button type="button" data-kind="item">物品</button>
             </div>
             <div class="bag-grid" role="group" aria-label="仓库物品"></div>
             <div class="bag-pages" hidden>
               <button type="button" id="bag-prev">上一页</button><span id="bag-page"></span><button type="button" id="bag-next">下一页</button>
             </div>
-            <div class="kit-foot"><span id="bag-info" role="status"></span><button id="bag-equip" type="button" hidden>穿戴</button></div>
+            <div class="kit-foot"><span id="bag-info" role="status"></span><button id="bag-open" type="button" hidden>打开礼包</button><button id="bag-equip" type="button" hidden>穿戴</button></div>
           </section>
         </div>
         <details class="kit-book">
-          <summary>装备图鉴 · 九境套装与领取规则</summary>
-          <p>开始修炼后，每级可领取一件装备。每境前六级依次获得武器、衣袍、靴履、头冠、玉佩、法宝，后四级随机获得一个部位。点击领取会一次补齐尚未领取的等级。</p>
+          <summary>装备图鉴 · 九境套装与获取方式</summary>
+          <p>装备仅通过历练与合成获得，两项功能暂未开放。已有装备可继续穿戴。</p>
           <p id="kit-odds"></p>
           <p>同套不同品质可混穿。两件修炼速度 +5%，四件历练收益 +10%，六件激活专属效果。各档累加，套装效果不受品质倍率影响。攻击、防御和历练相关属性待对应玩法开放。</p>
           <div id="kit-guide"></div>

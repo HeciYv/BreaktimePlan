@@ -7,6 +7,13 @@
   //   description: "", icon: "", bonuses: {}, minLevel: 1, maxStack: 1, sellPrice: 0 },
   const definitions = [
     ...window.MoyuGear.definitions,
+    ...window.MoyuGifts.definitions,
+    // 功法编号按境界顺序固定，后续新增请在末尾追加。
+    ...["引气诀", "清心诀", "凝丹经", "养魂诀", "太虚心法", "洞虚经", "混元真诀", "九天仙典", "鸿蒙道经"]
+      .map((name, i) => ({
+        id: 400001 + i, name, type: "manual", icon: "assets/dao-manual.svg",
+        description: "功法典籍，研习功能暂未开放"
+      })),
   ];
 
   // 每段从起始编号到起始编号 + 9998，两个编号段之间的空号保留。

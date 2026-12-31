@@ -60,13 +60,5 @@
     const unit = key === "trial" ? " 个百分点" : ["attack","defense"].includes(key) ? "" : "%";
     return stats[key] + " +" + value + unit;
   }
-  function reward(level, random = Math.random) {
-    const set = sets[Math.floor((level - 1) / 10)];
-    const stage = (level - 1) % 10;
-    const slot = stage < 6 ? stage : Math.floor(random() * 6);
-    let roll = random() * qualities.reduce((sum, q) => sum + q[2], 0);
-    const quality = qualities.find(q => (roll -= q[2]) < 0)[0];
-    return { itemId: definitions[sets.indexOf(set)*6 + slot].id, quality, quantity: 1 };
-  }
-  window.MoyuGear = { definitions, qualities, sets, summary, detail, label, reward };
+  window.MoyuGear = { definitions, qualities, sets, summary, detail, label };
 })();

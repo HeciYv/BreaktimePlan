@@ -316,6 +316,7 @@
       }
       const legacySettings = loadLegacySettings();
       dataStore = loaded ? normalizeProjectData(loaded) : createDefaultData();
+      window.MoyuGifts.deliver(dataStore.cultivation);
       const migratedLegacy = Boolean(legacySettings && (!loaded || loaded.updatedAt == null));
       if (migratedLegacy) dataStore.settings = legacySettings;
       settings = dataStore.settings;
@@ -661,6 +662,7 @@
     }
     try {
       dataStore = normalizeProjectData(JSON.parse(await file.text()));
+      window.MoyuGifts.deliver(dataStore.cultivation);
       settings = dataStore.settings;
       hideFinancials = dataStore.preferences.hideWages !== false;
       if (manualSession) manualDirty = true;
@@ -680,6 +682,7 @@
 
   function startManualSession() {
     manualSession = true;
+    window.MoyuGifts.deliver(dataStore.cultivation);
     setDataStatus("手动存档", "进度暂存在本页。退出前请导出 JSON 并放回项目文件夹。");
     update();
   }

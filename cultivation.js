@@ -71,6 +71,7 @@
     } else {
       s.units -= cost;
       s.level++;
+      window.MoyuGifts.deliver(s);
       s.failures = 0;
       record(s, (major ? trial + "成功，晋升" : "突破至") + name(s.level) + "。");
     }
@@ -145,7 +146,7 @@
 
     function render() {
       const s = state;
-      inventory.refresh(s.inventory, name(s.level), api.isConnected(), pending, s.level, !!s.lastAt);
+      inventory.refresh(s.inventory, name(s.level), api.isConnected(), pending, s.level);
       const { rate, cost, major, ready, max, chance, trial, bolts, cap, lossPercent, loss } = info(s);
       const connected = api.isConnected();
       const active = connected && s.lastAt > 0;

@@ -1,6 +1,7 @@
 (() => {
   const catalog = window.MoyuItems;
   const gear = window.MoyuGear;
+  const gifts = window.MoyuGifts;
   const slots = [
     ["weapon", "武器", "M5 27L12 20M5 17L15 27M10 17L23 4L29 3L28 9L15 22M14 18L24 8"],
     ["robe", "衣袍", "M11 4L3 9L5 17L9 15L7 28H25L23 15L27 17L29 9L21 4M11 4L17 13M21 4L12 17M10 17H22M11 20H22M14 20L12 28"],
@@ -56,9 +57,9 @@
       if (Object.hasOwn(names, key) && info(item).slot === key && (item.quantity ?? 1) === 1) worn[key] = { ...item };
       else bag.push({ ...item });
     }
-    const claimedLevel = Number.isInteger(raw?.claimedLevel) && raw.claimedLevel >= 0 && raw.claimedLevel <= 90
-      ? raw.claimedLevel : 0;
-    return { bag, worn, claimedLevel };
+    const issued = new Set(Array.isArray(raw?.issuedGifts) ? raw.issuedGifts.filter(Number.isSafeInteger) : []);
+    for (const item of bag) if (gifts.isGift(item)) issued.add(item.itemId);
+    return { bag, worn, issuedGifts: [...issued] };
   }
 
   function mount(root, commit) {
@@ -71,13 +72,14 @@
       button.dataset.kind = "gear";
       button.dataset.slot = key;
       button.textContent = label;
-      tools.append(button);
+      tools.insertBefore(button, get('[data-kind="item"]'));
     }
     const filters = tools.querySelectorAll("[data-kind]");
-    let data, kind, slot, selected, page, connected, pending, message, level, started;
+    let data, kind, slot, selected, page, connected, pending, message, level;
     const isGear = item => Object.hasOwn(names, info(item).slot);
     const describe = item => {
       const def = info(item);
+      if (gifts.isGift(item)) return def.name + " · " + (gifts.contents(item) || "奖励配置暂缺，礼包已保留");
       const g = gear.detail(item);
       if (g) return [def.name, g.quality, g.set.rank, g.set.name + "套装",
         gear.label(g.key, g.value), "需 " + def.minLevel + " 级"].join(" · ");
@@ -93,8 +95,8 @@
       return icon;
     }
     const guide = document.getElementById("kit-guide");
-    document.getElementById("kit-odds").textContent = "品质概率与主属性倍率　" +
-      gear.qualities.map(([q, mult, weight]) => q + " " + weight + "%（×" + mult + "）").join(" · ");
+    document.getElementById("kit-odds").textContent = "品质与主属性倍率　" +
+      gear.qualities.map(([q, mult]) => q + " ×" + mult).join(" · ");
     gear.sets.forEach((set, tier) => {
       const group = document.createElement("section");
       const title = document.createElement("strong");
@@ -133,17 +135,10 @@
       });
     }
 
-    get("#kit-claim").onclick = () => {
-      if (!started || data.claimedLevel >= level) return;
-      const received = [];
-      for (let i = data.claimedLevel + 1; i <= level; i++) received.push(gear.reward(i));
-      update(() => {
-        data.bag.unshift(...received.reverse());
-        data.claimedLevel = level;
-        page = 0;
-        slot = "";
-        kind = "all";
-      }, "已领取 " + received.length + " 件装备，已放在仓库前列");
+    get("#bag-open").onclick = () => {
+      const contents = gifts.contents(selected);
+      if (!contents || !data.bag.includes(selected)) return;
+      update(() => gifts.open(data, selected), "获得 " + contents);
     };
 
     function browse(category, target = "") {
@@ -215,13 +210,13 @@
     function draw() {
       const { bag, worn } = data;
       const locked = !connected || pending;
-      const claim = get("#kit-claim");
-      const available = Math.max(0, level - data.claimedLevel);
-      claim.disabled = locked || !started || !available;
-      claim.textContent = !started ? "修炼后领取" : available ? "领取 " + available + " 件" : "已领取";
       renderBonuses(worn);
-      const list = bag.filter(item => slot ? info(item).slot === slot :
-        kind === "all" || (kind === "gear") === isGear(item));
+      const list = bag.filter(item => {
+        if (slot) return info(item).slot === slot;
+        if (kind === "all") return true;
+        if (kind === "manual") return info(item).type === "manual";
+        return !isGear(item) && info(item).type !== "manual";
+      });
       const pages = Math.max(1, Math.ceil(list.length / size));
       page = Math.min(page, pages - 1);
       get("#kit-count").textContent = "已穿戴 " + Object.keys(worn).length + " / 6";
@@ -270,7 +265,8 @@
             cell.replaceChildren(imageFor(def));
           }
           const tag = document.createElement("small");
-          tag.textContent = part ? part.set.name : isGear(item) ? names[def.slot] : "×" + (item.quantity || 1);
+          tag.textContent = part ? part.set.name : isGear(item) ? names[def.slot] :
+            gifts.isGift(item) || def.type === "manual" ? def.name : "×" + (item.quantity || 1);
           cell.append(tag);
           cell.setAttribute("aria-pressed", String(selected === item));
           cell.onclick = () => {
@@ -284,7 +280,10 @@
       }
       get("#bag-info").textContent = message || (selected ? describe(selected) :
         list.length ? "选择物品查看详情" : slot ? "暂无可穿戴的" + names[slot] :
-        kind === "all" ? "仓库空空，尚未收纳物品" : kind === "gear" ? "暂无装备" : "暂无物品");
+        kind === "all" ? "仓库空空，尚未收纳物品" : kind === "manual" ? "暂无功法" : "暂无物品");
+      const open = get("#bag-open");
+      open.hidden = !gifts.isGift(selected);
+      open.disabled = locked || !gifts.contents(selected);
       const equip = get("#bag-equip");
       equip.hidden = !selected || !isGear(selected);
       const limited = selected && info(selected).minLevel > level;
@@ -293,10 +292,9 @@
     }
 
     return {
-      refresh(next, realm, online, busy, currentLevel, active) {
+      refresh(next, realm, online, busy, currentLevel) {
         get("#kit-realm").textContent = realm;
-        const changed = connected !== online || pending !== busy || level !== currentLevel || started !== active;
-        started = active;
+        const changed = connected !== online || pending !== busy || level !== currentLevel;
         level = currentLevel;
         connected = online;
         pending = busy;

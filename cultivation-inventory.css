@@ -7,8 +7,7 @@
 .dao-kit .bag-tools { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:5px; }
 .dao-kit .bag-tools button { padding:6px 0; white-space:nowrap; }
 @media (max-width: 520px), (min-width: 801px) and (max-width: 960px) {
-  .dao-kit .bag-tools { grid-template-columns:repeat(6,minmax(0,1fr)); }
-  .bag-tools button:not([data-slot]) { grid-column:span 2; }
+  .dao-kit .bag-tools { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
 .kit-head h2 { margin-right: auto; }
 .dao-kit button {
@@ -54,7 +53,7 @@
 .bag-grid > span { display:grid; place-items:center; }
 .bag-grid > span::before { content:""; width:11%; aspect-ratio:1; transform:rotate(45deg); border:1px solid #d6dfd3; }
 .dao-kit .bag-grid button { padding:2px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; background:#fff4dd; border-color:#dcc298; }
-.bag-grid small { display:block; font-size:10px; margin-top:2px; color:#93652e; }
+.bag-grid small { display:block; font-size:10px; margin-top:2px; color:#93652e; overflow:hidden; text-overflow:ellipsis; }
 .bag-grid img { display:block; margin:auto; width:65%; height:54%; object-fit:contain; }
 .kit-slot img { width: 55%; max-width: 42px; aspect-ratio: 1; }
 .dao-kit [data-quality="普通"] { --edge:#a1b1aa; --paper:#f6f8f6; }
@@ -68,7 +67,6 @@
 }
 .dao-kit .bag-grid button[aria-pressed=true] { outline:2px solid #28594d; outline-offset:1px; }
 .bag-grid button[data-quality] small { color:#41625b; }
-.dao-kit #kit-claim:enabled { background:#315d52; color:white; }
 .kit-bonus {
   font-size:12px; line-height:1.8; background:#edf3ea; padding:9px 12px; border-radius:10px;
   height:105px; overflow-y:auto; scrollbar-gutter:stable;
