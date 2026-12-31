@@ -4,7 +4,7 @@
   const LEGACY_STORAGE_KEY = "moyu-plan-settings-v1";
   const DATA_FILE_NAME = "moyu-data.json";
   const defaults = { monthlySalary: 12000, payDay: 10, workStart: "09:00", workEnd: "18:00", breakStart: "12:00", breakEnd: "13:00" };
-  const pages = ["home", "game", "todo", "settings"];
+  const pages = ["home", "game", "cultivation", "todo", "settings"];
   const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
   const form = document.getElementById("settings-form");
   const inputs = {
@@ -40,6 +40,7 @@
       preferences: { hideWages: true },
       todos: [],
       checkIns: [],
+      cultivation: window.MoyuCultivation.create(),
       game: {
         gameVersion: 11, coins: 0, coinRemainder: 0, level: 1, pendingIdleChests: 0, completedRuns: 0, chests: 0, collections: {}, seriesMedals: [], goldMedalTier: 0,
         lotteryTickets: 0,
@@ -73,6 +74,7 @@
       preferences: { ...base.preferences, ...(value.preferences || {}) },
       todos: window.MoyuTodo.normalize(value.todos),
       checkIns: window.MoyuHolidays.normalizeCheckIns(value.checkIns),
+      cultivation: window.MoyuCultivation.normalize(value.cultivation),
       game: { ...base.game, ...(value.game || {}) }
     };
   }
@@ -368,6 +370,7 @@
     document.getElementById("weekday-label").textContent = `${weekdays[now.getDay()]} · ${now.toLocaleDateString("zh-CN", { month: "long", day: "numeric" })}`;
     document.getElementById("workdays-value").textContent = String(days);
     if (island) island.refresh();
+    cultivation.refresh();
     if (islandWorld) islandWorld.refresh(now);
     if (todo) todo.refresh();
     if (holidays) holidays.refresh();
@@ -566,6 +569,7 @@
       }
     });
     history.replaceState(null, "", `#${page}`);
+    if (page === "cultivation") cultivation.refresh();
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }
 
@@ -690,6 +694,15 @@
 
   islandWorld = window.MoyuIslandWorld.mount({
     getSeasonOverride: () => dataStore.game.seasonOverride || null
+  });
+  const cultivation = window.MoyuCultivation.mount({
+    current: () => dataStore.cultivation,
+    isConnected: () => Boolean(dataFileHandle) || manualSession,
+    isManual: () => manualSession,
+    connect: connectProjectFolder,
+    manual: startManualSession,
+    exportData: downloadProjectData,
+    save: saveFeatureData
   });
   holidays = window.MoyuHolidays.mount();
   calendar = window.MoyuHolidays.mountCalendar({

@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#f4f1e8">
   <title>摸鱼计划 · 今天也要轻松一点</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="cultivation.css">
+  <script defer src="cultivation.js"></script>
   <script src="game-config.js" defer></script>
   <script src="game.js" defer></script>
   <script src="island-world.js" defer></script>
@@ -24,6 +26,7 @@
       <nav class="tabs" aria-label="页面导航">
         <button class="tab is-active" type="button" data-tab="home" aria-current="page"><span>⌂</span> 首页</button>
         <button class="tab" type="button" data-tab="game"><span>✳</span> 挂机小岛</button>
+        <button class="tab" type="button" data-tab="cultivation"><span aria-hidden="true">山</span> 挂机修仙</button>
         <button class="tab" type="button" data-tab="todo"><span>✓</span> 待办事项</button>
         <button class="tab" type="button" data-tab="settings"><span>⚙</span> 设置</button>
       </nav>
@@ -405,6 +408,46 @@
           </dialog>
         </section>
         <footer class="page-footer"><span>☁ 慢一点，也没关系。</span><span>游戏进度保存在项目数据文件</span></footer>
+      </section>
+
+      <section class="page" id="page-cultivation" aria-labelledby="cultivation-title" hidden>
+        <div class="dao-storage" role="group" aria-label="修仙存档">
+            <span id="dao-save" role="status"></span>
+            <button type="button" id="dao-connect">连接存档</button>
+            <button type="button" id="dao-manual">手动存档</button>
+            <button type="button" id="dao-export" hidden>导出 JSON</button>
+        </div>
+        <div class="dao-land">
+          <header>
+            <small>青云宗　/　听松崖</small>
+            <h1 id="cultivation-title" aria-live="polite">云间问道</h1>
+            <p>松风入定，吐纳天地灵气。</p>
+          </header>
+          <span class="dao-preview"></span>
+          <div class="dao-status">
+            <div><small>当前境界</small><h2></h2></div>
+            <div class="dao-exp">
+              <div>修为　<b></b><span></span></div>
+              <progress value="0" max="1" aria-label="修为"></progress>
+            </div>
+            <button type="button" disabled>开始修炼</button>
+            <button type="button" id="dao-cancel" hidden>暂不渡劫</button>
+          </div>
+        </div>
+        <div class="dao-detail">
+          <section>
+            <h2>本次修行</h2>
+            <dl>
+              <div><dt></dt><dd></dd></div>
+              <div><dt></dt><dd></dd></div>
+              <div><dt></dt><dd></dd></div>
+            </dl>
+          </section>
+          <section>
+            <h2>山中见闻</h2>
+            <div id="dao-events" aria-live="polite"></div>
+          </section>
+        </div>
       </section>
 
       <section class="page" id="page-todo" aria-labelledby="todo-title" hidden>
